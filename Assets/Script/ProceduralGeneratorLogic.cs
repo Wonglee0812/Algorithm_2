@@ -68,6 +68,7 @@ public static class ProceduralGeneratorLogic
         // Bước 3: Hậu xử lý
         WallSplit(rooms, walls, doors);
         RemoveSmallRoom(data, wallThick);
+        DoorSplit(data);
 
 
         foreach (var room in rooms)
@@ -83,7 +84,6 @@ public static class ProceduralGeneratorLogic
         foreach(var door in doors)
         {
             DebugDrawingBatcher.DrawBatcher(door, Color.black);
-
         }
         return data;
     }
@@ -112,44 +112,11 @@ public static class ProceduralGeneratorLogic
     {
         if (data.rooms.Count < 5) return;
         data.rooms.Sort((a, b) => (a.width * a.height).CompareTo(b.width * b.height));
-        int numToRemove = Mathf.CeilToInt(data.rooms.Count * 0.4f);
+        int numToRemove = Mathf.CeilToInt(data.rooms.Count * 0.2f);
         data.rooms.RemoveRange(0, numToRemove);
 
-        HashSet<RectInt> validWalls= new HashSet<RectInt>();
-        foreach(var w in data.walls)
-        {
-            foreach(var r in data.rooms)
-            {
-                if(AlgorithmsUtils.IsWallAjacentRoom(w, r))
-                {
-                    validWalls.Add(w);
-                    break;
-                }    
-            }    
-        }
 
-        data.walls.Clear();
-        foreach (var wall in validWalls) {
-            data.walls.Add(wall);
-        }
-
-
-        for (int i = 0; i < data.rooms.Count; i++)
-        {
-            for (int j = i + 1; j < data.rooms.Count; j++)
-            {
-                RectInt roomA = data.rooms[i];
-                RectInt roomB = data.rooms[j];
-                if (AlgorithmsUtils.Intersects(roomA, roomB))
-                {
-                    RectInt overlapSpace = AlgorithmsUtils.Intersect(roomA, roomB);
-                    if(overlapSpace.width > 4 || overlapSpace.height > 4)
-                    {
-                        DoorSplit(overlapSpace, data.walls, data.doors);
-                    }
-                }
-            }
-        }
+        ValidWallCheck(data);
     }
 
     public static void WallSplit(List<RectInt> rooms, HashSet<RectInt> walls, HashSet<RectInt> doors)
@@ -177,16 +144,81 @@ public static class ProceduralGeneratorLogic
         }
     }
 
-    public static void DoorSplit(RectInt overLap, HashSet<RectInt> walls, HashSet<RectInt> doors)
+    public static void DoorSplit(DungeonData data)
     {
-        RectInt door = new RectInt((int)overLap.center.x, (int)overLap.center.y, 1,1);
-        doors.Add(door);
+        Queue<int> queue = new Queue<int>();
+        bool[] visited = new bool[data.rooms.Count];
 
-        if(walls.Contains(door))
+        queue.Enqueue(0);
+        visited[0] = true;
+
+        while (queue.Count > 0)
         {
-            walls.Remove(door);
-        }    
+            int i = queue.Dequeue();
+            for (int j = 0; j < data.rooms.Count; j++)
+            {
+                if (i == j) continue;
+                if (AlgorithmsUtils.Intersects(data.rooms[i], data.rooms[j]) && !visited[j])
+                {
+                    RectInt overLapSpace = AlgorithmsUtils.Intersect(data.rooms[j], data.rooms[i]);
+                    if (overLapSpace.width > 2 || overLapSpace.height > 2)
+                    {
+                        RectInt door = new RectInt((int)overLapSpace.center.x, (int)overLapSpace.center.y, 1, 1);
+                        data.doors.Add(door);
+                        data.walls.Remove(door);
+
+                        queue.Enqueue(j);
+                        visited[j] = true;
+                    }
+                    else
+                    {
+                        visited[j] = false;
+                    }
+
+
+                }    
+            }    
+        }
+
+
+        List<RectInt> connectedRooms = new List<RectInt>();
+        for (int i = 0; i < data.rooms.Count; i++)
+        {
+            if(visited[i])
+            {
+                connectedRooms.Add(data.rooms[i]);
+            }    
+        }
+
+        data.rooms.Clear();
+        foreach(var r in connectedRooms)
+        { 
+            data.rooms.Add(r);
+        }
+
+        ValidWallCheck(data);
+
     }
 
+    public static void ValidWallCheck(DungeonData data)
+    {
+        HashSet<RectInt> validWalls = new HashSet<RectInt>();
+        foreach (var w in data.walls)
+        {
+            foreach (var r in data.rooms)
+            {
+                if (AlgorithmsUtils.IsWallAjacentRoom(w, r))
+                {
+                    validWalls.Add(w);
+                    break;
+                }
+            }
+        }
 
+        data.walls.Clear();
+        foreach (var wall in validWalls)
+        {
+            data.walls.Add(wall);
+        }
+    }
 }
