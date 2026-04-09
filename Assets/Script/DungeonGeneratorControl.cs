@@ -7,7 +7,10 @@ public class DungeonGeneratorControl : MonoBehaviour
     [Header("Settings")]
     [SerializeField] private RectInt DungeonBound;
     [SerializeField] private int minWidth, minHeight, wallThick;
-
+    [SerializeField] private bool showDebug;
+    [Header("Reference")]
+    [SerializeField] private GameObject wallPrefabs;
+    [SerializeField] private GameObject floorPrefabs;
     private HashSet<Vector3> walls = new HashSet<Vector3>();
     private List<RectInt> rooms = new List<RectInt>();
     private ProceduralGeneratorLogic.DungeonData data;
@@ -21,12 +24,13 @@ public class DungeonGeneratorControl : MonoBehaviour
         {
             rooms.AddRange(data.rooms);
         }
+        VisualDrawing.DrawVisual(data, wallPrefabs, floorPrefabs);
     }
 
 
     private void OnDrawGizmos()
     {
-        if (rooms == null || rooms.Count == 0) return;
+        if (!showDebug && (rooms == null || rooms.Count == 0) ) return;
 
         Gizmos.color = Color.white; // Phải set màu trước khi vẽ
         foreach (var r in rooms)

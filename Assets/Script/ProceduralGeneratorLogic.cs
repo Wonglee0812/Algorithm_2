@@ -34,7 +34,7 @@ public static class ProceduralGeneratorLogic
 
         // Vẽ khung bao ngoài ban đầu
         DebugDrawingBatcher.DrawBatcher(remainer, Color.yellow);
-
+        DungeonWall(walls, DungeonBound);
         // Chỗ này Long có thể giữ nguyên logic Split ban đầu của bạn 
         // hoặc đưa thêm zones.Add(remainer) vào cuối vòng lặp
         zones.Add(remainer);
@@ -116,6 +116,8 @@ public static class ProceduralGeneratorLogic
         data.rooms.RemoveRange(0, numToRemove);
 
 
+
+
         ValidWallCheck(data);
     }
 
@@ -143,7 +145,19 @@ public static class ProceduralGeneratorLogic
             }
         }
     }
-
+    public static void DungeonWall(HashSet<RectInt> walls, RectInt DungeonBound)
+    {
+        for (int x = DungeonBound.xMin; x < DungeonBound.xMax; x++)
+        {
+            walls.Add(new RectInt(x, DungeonBound.yMin, 1, 1)); // Cạnh dưới
+            walls.Add(new RectInt(x, DungeonBound.yMax - 1, 1, 1)); // Cạnh trên
+        }
+        for (int y = DungeonBound.yMin; y < DungeonBound.yMax; y++)
+        {
+            walls.Add(new RectInt(DungeonBound.xMin, y, 1, 1)); // Cạnh trái
+            walls.Add(new RectInt(DungeonBound.xMax - 1, y, 1, 1)); // Cạnh phải
+        }
+    }
     public static void DoorSplit(DungeonData data)
     {
         Queue<int> queue = new Queue<int>();
@@ -202,6 +216,7 @@ public static class ProceduralGeneratorLogic
 
     public static void ValidWallCheck(DungeonData data)
     {
+
         HashSet<RectInt> validWalls = new HashSet<RectInt>();
         foreach (var w in data.walls)
         {
