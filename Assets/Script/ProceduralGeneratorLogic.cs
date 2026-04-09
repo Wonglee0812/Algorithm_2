@@ -4,6 +4,8 @@ using NaughtyAttributes;
 using Unity.Jobs;
 using UnityEngine.UIElements;
 using Unity.VisualScripting;
+using System.ComponentModel.Design;
+using UnityEditor;
 
 public static class ProceduralGeneratorLogic
 {
@@ -15,7 +17,7 @@ public static class ProceduralGeneratorLogic
         public HashSet<RectInt> doors;
     }
 
-    public static List<RectInt> GeneratorLogic(RectInt DungeonBound, int minWidth, int minHeight, int wallThick)
+    public static DungeonData GeneratorLogic(RectInt DungeonBound, int minWidth, int minHeight, int wallThick)
     {
         DungeonData data = new DungeonData();
         data.zones = new List<RectInt>();
@@ -33,7 +35,6 @@ public static class ProceduralGeneratorLogic
         // Vẽ khung bao ngoài ban đầu
         DebugDrawingBatcher.DrawBatcher(remainer, Color.yellow);
 
-        // Bước 1: Chia khối lớn thành các Zone
         // Chỗ này Long có thể giữ nguyên logic Split ban đầu của bạn 
         // hoặc đưa thêm zones.Add(remainer) vào cuối vòng lặp
         zones.Add(remainer);
@@ -65,10 +66,26 @@ public static class ProceduralGeneratorLogic
         }
 
         // Bước 3: Hậu xử lý
-        RemoveSmallRoom(data);
         WallSplit(rooms, walls, doors);
+        RemoveSmallRoom(data, wallThick);
 
-        return rooms;
+
+        foreach (var room in rooms)
+        {
+            DebugDrawingBatcher.DrawBatcher(room, Color.yellow);
+
+        }
+        foreach (var wall in walls)
+        {
+            DebugDrawingBatcher.DrawBatcher(wall, Color.blue);
+        }
+
+        foreach(var door in doors)
+        {
+            DebugDrawingBatcher.DrawBatcher(door, Color.black);
+
+        }
+        return data;
     }
 
     public static RectInt SplitVertical(int Width, int wallThick, List<RectInt> list, RectInt remainer)
@@ -78,8 +95,6 @@ public static class ProceduralGeneratorLogic
         RectInt remain = new RectInt(room.xMax - 1, remainer.yMin, remainer.xMax - (room.xMax - 1), remainer.height);
 
         list.Add(room);
-        DebugDrawingBatcher.DrawBatcher(room, Color.yellow);
-        DebugDrawingBatcher.DrawBatcher(remain, Color.yellow);
         return remain;
     }
 
@@ -90,17 +105,51 @@ public static class ProceduralGeneratorLogic
         RectInt remain = new RectInt(remainer.xMin, room.yMax - 1, remainer.width, remainer.yMax - (room.yMax - 1));
 
         list.Add(room);
-        DebugDrawingBatcher.DrawBatcher(room, Color.yellow);
-        DebugDrawingBatcher.DrawBatcher(remain, Color.yellow);
         return remain;
     }
 
-    public static void RemoveSmallRoom(DungeonData data)
+    public static void RemoveSmallRoom(DungeonData data, int wallThick)
     {
-        if (data.rooms.Count < 5) return; // Đừng xóa nếu quá ít phòng
+        if (data.rooms.Count < 5) return;
         data.rooms.Sort((a, b) => (a.width * a.height).CompareTo(b.width * b.height));
-        int numToRemove = Mathf.CeilToInt(data.rooms.Count * 0.1f);
+        int numToRemove = Mathf.CeilToInt(data.rooms.Count * 0.4f);
         data.rooms.RemoveRange(0, numToRemove);
+
+        HashSet<RectInt> validWalls= new HashSet<RectInt>();
+        foreach(var w in data.walls)
+        {
+            foreach(var r in data.rooms)
+            {
+                if(AlgorithmsUtils.IsWallAjacentRoom(w, r))
+                {
+                    validWalls.Add(w);
+                    break;
+                }    
+            }    
+        }
+
+        data.walls.Clear();
+        foreach (var wall in validWalls) {
+            data.walls.Add(wall);
+        }
+
+
+        for (int i = 0; i < data.rooms.Count; i++)
+        {
+            for (int j = i + 1; j < data.rooms.Count; j++)
+            {
+                RectInt roomA = data.rooms[i];
+                RectInt roomB = data.rooms[j];
+                if (AlgorithmsUtils.Intersects(roomA, roomB))
+                {
+                    RectInt overlapSpace = AlgorithmsUtils.Intersect(roomA, roomB);
+                    if(overlapSpace.width > 4 || overlapSpace.height > 4)
+                    {
+                        DoorSplit(overlapSpace, data.walls, data.doors);
+                    }
+                }
+            }
+        }
     }
 
     public static void WallSplit(List<RectInt> rooms, HashSet<RectInt> walls, HashSet<RectInt> doors)
@@ -114,30 +163,30 @@ public static class ProceduralGeneratorLogic
                 if (AlgorithmsUtils.Intersects(roomA, roomB))
                 {
                     RectInt overlapSpace = AlgorithmsUtils.Intersect(roomA, roomB);
-
                     if (overlapSpace.width > 1 || overlapSpace.height > 1)
                     {
-                        RectInt door = new RectInt(overlapSpace.xMin + overlapSpace.width / 2, overlapSpace.yMin + overlapSpace.height / 2, 1, 1);
-                        doors.Add(door);
-                        DebugDrawingBatcher.DrawBatcher(door, Color.blue);
-
                         for (int x = overlapSpace.xMin; x < overlapSpace.xMax; x++)
                             for (int y = overlapSpace.yMin; y < overlapSpace.yMax; y++)
                             {
                                 RectInt wall = new RectInt(x, y, 1, 1);
-                                if (!doors.Contains(wall)) walls.Add(wall);
-                            }
-                    }
-                    else // Trường hợp góc 1x1
-                    {
-                        for (int x = overlapSpace.xMin; x < overlapSpace.xMax; x++)
-                            for (int y = overlapSpace.yMin; y < overlapSpace.yMax; y++)
-                            {
-                                walls.Add(new RectInt(x, y, 1, 1));
+                                walls.Add(wall);
                             }
                     }
                 }
             }
         }
     }
+
+    public static void DoorSplit(RectInt overLap, HashSet<RectInt> walls, HashSet<RectInt> doors)
+    {
+        RectInt door = new RectInt((int)overLap.center.x, (int)overLap.center.y, 1,1);
+        doors.Add(door);
+
+        if(walls.Contains(door))
+        {
+            walls.Remove(door);
+        }    
+    }
+
+
 }

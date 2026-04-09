@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 public class AlgorithmsUtils
 {
@@ -58,5 +58,12 @@ public class AlgorithmsUtils
             array[y, area.x] = value;
             array[y, endX] = value;
         }
+    }
+
+    public static bool IsWallAjacentRoom(RectInt wall, RectInt room)
+    {
+        bool xSide = (wall.x >= room.xMin && wall.x <= room.xMax) && (wall.y < room.yMax && wall.y >= room.yMin);
+        bool ySide = (wall.y >= room.yMin && wall.y <= room.yMax) && (wall.x < room.xMax && wall.x >= room.xMin);
+        return xSide && ySide;
     }
 }
