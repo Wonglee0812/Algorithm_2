@@ -119,6 +119,7 @@ public static class ProceduralGeneratorLogic
                     {
                         RectInt door = new RectInt(overlapSpace.xMin + overlapSpace.width / 2, overlapSpace.yMin + overlapSpace.height / 2, 1, 1);
                         doors.Add(door);
+                        DebugDrawingBatcher.DrawBatcher(door, Color.blue);
 
                         for (int x = overlapSpace.xMin; x < overlapSpace.xMax; x++)
                             for (int y = overlapSpace.yMin; y < overlapSpace.yMax; y++)
