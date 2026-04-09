@@ -414,6 +414,9 @@ MonoBehaviour:
   minWidth: 10
   minHeight: 10
   wallThick: 1
+  showDebug: 0
+  wallPrefabs: {fileID: 8618525354198049401, guid: dcc366bfa42ea4a469796fc3e14d7606, type: 3}
+  floorPrefabs: {fileID: 1025636303268243104, guid: 6cde9e148a993c24bb9710596987561e, type: 3}
 --- !u!4 &758547827
 Transform:
   m_ObjectHideFlags: 0
