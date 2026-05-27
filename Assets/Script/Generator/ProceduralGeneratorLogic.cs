@@ -9,104 +9,108 @@ using UnityEditor;
 
 public static class ProceduralGeneratorLogic
 {
-    public struct DungeonData
+    //Xử lý logic để tạo ra dungeon
+    #region Space Partitioning(BSP)
+    public static DungeonData BSP(List<RectInt> rooms, int minWidth, int minHeight, int wallThick, DungeonData data)
     {
-        public List<RectInt> zones;
-        public List<RectInt> rooms;
-        public HashSet<RectInt> walls;
-        public HashSet<RectInt> doors;
-    }
-
-    public static DungeonData GeneratorLogic(RectInt DungeonBound, int minWidth, int minHeight, int wallThick)
-    {
-        DungeonData data = new DungeonData();
-        data.zones = new List<RectInt>();
-        data.rooms = new List<RectInt>();
-        data.walls = new HashSet<RectInt>();
-        data.doors = new HashSet<RectInt>();
-
-        List<RectInt> zones = data.zones;
-        List<RectInt> rooms = data.rooms;
-        HashSet<RectInt> walls = data.walls;
-        HashSet<RectInt> doors = data.doors;
-
-        RectInt remainer = DungeonBound;
-
-        // Vẽ khung bao ngoài ban đầu
-        DebugDrawingBatcher.DrawBatcher(remainer, Color.yellow);
-        DungeonWall(walls, DungeonBound);
-        // Chỗ này Long có thể giữ nguyên logic Split ban đầu của bạn 
-        // hoặc đưa thêm zones.Add(remainer) vào cuối vòng lặp
-        zones.Add(remainer);
-
-        // Bước 2: Chia Zone thành các phòng nhỏ (Rooms)
-        List<RectInt> zoneToSplit = new List<RectInt>(zones);
-        rooms.Clear();
-        while (zoneToSplit.Count > 0)
+        //Setup hàng đợi
+        Queue<RectInt> roomsToCut = new Queue<RectInt>();
+        foreach(var r in rooms) roomsToCut.Enqueue(r);
+        //Điều kiện
+        while (roomsToCut.Count > 0)
         {
-            RectInt remain = zoneToSplit[0];
-            zoneToSplit.RemoveAt(0);
-            if (remain.width >= minWidth * 2 || remain.height >= minHeight * 2)
+            //Lấy ra
+            RectInt remainer = roomsToCut.Dequeue();
+            if (remainer.width >= minWidth * 2 || remainer.height >= minHeight * 2)
             {
-                if (remain.width >= remain.height)
+                if (remainer.width >= remainer.height)
                 {
-                    remain = SplitVertical(minWidth, wallThick, zoneToSplit, remain);
-                    zoneToSplit.Add(remain);
+                    if (remainer.width >= minWidth * 2)
+                    {
+                        //Cắt dọc
+                        var (room_1, room_2) = SplitVertical(minWidth, wallThick, remainer);
+                        roomsToCut.Enqueue(room_1);
+                        roomsToCut.Enqueue(room_2);
+                    }
+                    else
+                    {
+                        //Cắt ngang
+                        var (room_1, room_2) = SplitHorizontal(minHeight, wallThick, remainer);
+                        roomsToCut.Enqueue(room_1);
+                        roomsToCut.Enqueue(room_2);
+                    }    
                 }
                 else
                 {
-                    remain = SplitHorizontal(minHeight, wallThick, zoneToSplit, remain);
-                    zoneToSplit.Add(remain);
-                }
+                    if (remainer.height >= minHeight * 2)
+                    {
+                        //Cắt ngang
+                        var (room_1, room_2) = SplitHorizontal(minHeight, wallThick, remainer);
+                        roomsToCut.Enqueue(room_1);
+                        roomsToCut.Enqueue(room_2);
+                    }
+                    else
+                    {
+                        //Cắt dọc
+                        var (room_1, room_2) = SplitVertical(minWidth, wallThick, remainer);
+                        roomsToCut.Enqueue(room_1);
+                        roomsToCut.Enqueue(room_2);
+                    }    
+                }    
             }
             else
             {
-                rooms.Add(remain);
+                data.rooms.Add(remainer);
             }
         }
-
         // Bước 3: Hậu xử lý
-        WallSplit(rooms, walls, doors);
-        RemoveSmallRoom(data, wallThick);
-        DoorSplit(data);
-
-
-        foreach (var room in rooms)
-        {
-            DebugDrawingBatcher.DrawBatcher(room, Color.yellow);
-
-        }
-        foreach (var wall in walls)
-        {
-            DebugDrawingBatcher.DrawBatcher(wall, Color.blue);
-        }
-
-        foreach(var door in doors)
-        {
-            DebugDrawingBatcher.DrawBatcher(door, Color.black);
-        }
         return data;
     }
 
-    public static RectInt SplitVertical(int Width, int wallThick, List<RectInt> list, RectInt remainer)
+    #endregion
+    #region Splitting function
+    /// <summary>
+    /// Cắt dọc
+    /// </summary>
+    /// <param name="minWidth"> </param>
+    /// <param name="wallThick"></param>
+    /// <param name="list"></param>
+    /// <param name="remainer"></param>
+    /// <returns></returns>
+    public static (RectInt, RectInt) SplitVertical(int minWidth, int wallThick, RectInt remainer)
     {
-        int xSplit = Random.Range(Width, remainer.width - Width);
+        int xSplit = Random.Range(minWidth, remainer.width - minWidth);
         RectInt room = new RectInt(remainer.xMin, remainer.yMin, xSplit, remainer.height);
-        RectInt remain = new RectInt(room.xMax - 1, remainer.yMin, remainer.xMax - (room.xMax - 1), remainer.height);
+        RectInt remain = new RectInt(room.xMax - wallThick, remainer.yMin, remainer.xMax - (room.xMax - wallThick), remainer.height);
 
-        list.Add(room);
-        return remain;
+        return (room, remain);
     }
 
-    public static RectInt SplitHorizontal(int Height, int wallThick, List<RectInt> list, RectInt remainer)
+    /// <summary>
+    /// Cắt ngang
+    /// </summary>
+    /// <param name="Height"></param>
+    /// <param name="wallThick"></param>
+    /// <param name="list"></param>
+    /// <param name="remainer"></param>
+    /// <returns></returns>
+    public static (RectInt, RectInt) SplitHorizontal(int Height, int wallThick, RectInt remainer)//Dùng tuple để trả về 2 giá trị cùng lúc
     {
         int ySplit = Random.Range(Height, remainer.height - Height);
         RectInt room = new RectInt(remainer.xMin, remainer.yMin, remainer.width, ySplit);
-        RectInt remain = new RectInt(remainer.xMin, room.yMax - 1, remainer.width, remainer.yMax - (room.yMax - 1));
-
-        list.Add(room);
-        return remain;
+        RectInt remain = new RectInt(remainer.xMin, room.yMax - wallThick, remainer.width, remainer.yMax - (room.yMax - wallThick));
+        return (room,remain);
     }
+    #endregion
+    #region BFS Function
+    #endregion
+    #region Grid
+    #endregion
+
+
+
+
+
 
     public static void RemoveSmallRoom(DungeonData data, int wallThick)
     {
@@ -115,12 +119,8 @@ public static class ProceduralGeneratorLogic
         int numToRemove = Mathf.CeilToInt(data.rooms.Count * 0.2f);
         data.rooms.RemoveRange(0, numToRemove);
 
-
-
-
         ValidWallCheck(data);
     }
-
     public static void WallSplit(List<RectInt> rooms, HashSet<RectInt> walls, HashSet<RectInt> doors)
     {
         for (int i = 0; i < rooms.Count; i++)
@@ -213,7 +213,6 @@ public static class ProceduralGeneratorLogic
         ValidWallCheck(data);
 
     }
-
     public static void ValidWallCheck(DungeonData data)
     {
 
