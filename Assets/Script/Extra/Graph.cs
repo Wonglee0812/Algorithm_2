@@ -31,6 +31,11 @@ public class Graph<T>
         adjacencyList.Remove(node);
 
     }
+       
+    public void RemoveGraph()
+    {
+        adjacencyList.Clear();
+    }
     public void AddEdge(T fromNode, T toNode)
     {
         if (!adjacencyList.ContainsKey(fromNode) || !adjacencyList.ContainsKey(toNode))
@@ -48,5 +53,26 @@ public class Graph<T>
             Debug.Log("Node does not exist in the graph");
         }
         return adjacencyList[node];
+    }
+
+    public List<T> GetGraph()
+    {
+        return new List<T>(adjacencyList.Keys);
+    }
+
+    public List<(T, T)> GetEdges()
+    {
+        List<(T, T)> edges = new List<(T, T)>();
+        foreach (var node in adjacencyList.Keys)
+        {
+            foreach (var neighbor in adjacencyList[node])
+            {
+                if (node.GetHashCode() < neighbor.GetHashCode())
+                {
+                    edges.Add((node, neighbor));
+                }
+            }
+        }
+        return edges;
     }
 }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections;
 using UnityEngine;
 using NaughtyAttributes;
 using Unity.Jobs;
@@ -11,11 +12,12 @@ public static class ProceduralGeneratorLogic
     //Toàn bộ region được xấp sếp theo flow chạy của dự án
     //Xử lý logic để tạo ra các phòng trong dungeon
     #region Space Partitioning(BSP)
-    public static DungeonData BSP(List<RectInt> rooms, int minWidth, int minHeight, int wallThick, DungeonData data)
+    public static IEnumerator BSP(List<RectInt> rooms, int minWidth, int minHeight, int wallThick, DungeonData data, float animationTime)
     {
         //Setup hàng đợi
         Queue<RectInt> roomsToCut = new Queue<RectInt>();
         foreach(var r in rooms) roomsToCut.Enqueue(r);
+        data.rooms.Clear();
         //Điều kiện
         while (roomsToCut.Count > 0)
         {
@@ -61,19 +63,34 @@ public static class ProceduralGeneratorLogic
             else
             {
                 data.rooms.Add(remainer);
+                yield return new WaitForSeconds(animationTime);
             }
         }
-        // Bước 3: Hậu xử lý
-        return data;
     }
-
     #endregion
+
+
     #region Graph
-    public static void GraphCreate(DungeonData data)
+    public static IEnumerator GraphCreate(DungeonData data)
     {
-        foreach(var room in data.rooms)
+        for(int i = 0; i < data.rooms.Count; i++)
         {
-        }    
+            data.graph.AddNode(data.rooms[i]);
+        }
+
+        for (int i = 0; i < data.rooms.Count; i++)
+        {
+            for (int j = i + 1; j < data.rooms.Count; j++)
+            {
+                if (AlgorithmsUtils.Intersects(data.rooms[i],data.rooms[j]))
+                {
+                    data.graph.AddEdge(data.rooms[i], data.rooms[j]);
+                    yield return null;
+
+                }
+            }    
+        }
+        Debug.Log("Graph được tạo");
     }
     #endregion
 
@@ -125,9 +142,12 @@ public static class ProceduralGeneratorLogic
     /// <summary>
     /// Dùng để xóa bỏ số phòng theo yêu cầu
     /// </summary>
-    public static void CutOffTheRoom()
+    public static void CutOffTheRoom(DungeonData data)
     {
-
+        if (data.rooms.Count < 5) return;
+        data.rooms.Sort((a, b) => (a.width * a.height).CompareTo(b.width * b.height));
+        int numToRemove = Mathf.CeilToInt(data.rooms.Count * 0.2f);
+        data.rooms.RemoveRange(0, numToRemove);
     }
     #endregion
 

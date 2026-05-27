@@ -7,6 +7,8 @@ public class DebugDrawingBatcher : MonoBehaviour
     public static DebugDrawingBatcher Instance { get; private set; }
     //Drawing lits
     private Dictionary<Color, List<RectInt>> _currentDrawRect = new Dictionary<Color, List<RectInt>>();
+    private Dictionary<Color, List<Vector3>> _currentDrawGraph = new Dictionary<Color, List<Vector3>>();
+    private Dictionary<Color, List<(Vector3, Vector3)>> _currentDrawGraphLine = new Dictionary<Color, List<(Vector3, Vector3)>>();
 
 
     private void Awake()
@@ -22,18 +24,25 @@ public class DebugDrawingBatcher : MonoBehaviour
     }
 
 
-    public void DrawDebug(Color color, List<RectInt> drawCall)
+    public void DrawDebugRect(Color color, List<RectInt> drawCall)
     {
         _currentDrawRect[color] = drawCall;
-    }   
+    }
+    public void DrawDebugGraph(Color color, List<Vector3> drawCall, List<(Vector3, Vector3)> line)
+    {
+        _currentDrawGraph[color] = drawCall;
+        _currentDrawGraphLine[color] = line;
+        Debug.Log("Cập nhật graph");
+    }
     public void ClearBatcher()
     {
         _currentDrawRect.Clear();
+        _currentDrawGraph.Clear();
     }    
 
     private void OnDrawGizmos()
     {
-        if(_currentDrawRect == null || _currentDrawRect.Count < 0) return;
+        if(_currentDrawRect == null || _currentDrawRect.Count <= 0) return;
         foreach(var K in _currentDrawRect)
         {
             Gizmos.color = K.Key;
@@ -43,7 +52,26 @@ public class DebugDrawingBatcher : MonoBehaviour
                     Vector3 size = new Vector3(cRect.width, 0,cRect.height);
                     Gizmos.DrawWireCube(center, size);
             }    
-        }    
+        }
 
+        if (_currentDrawGraph == null || _currentDrawGraphLine == null || _currentDrawGraph.Count <= 0 || _currentDrawGraphLine.Count <= 0) return;
+            Debug.Log("Vẽ");
+
+            foreach (var K in _currentDrawGraph)
+            {
+                Gizmos.color = K.Key;
+                foreach (var point in K.Value)
+                {
+                    Gizmos.DrawWireSphere(point, 1);
+                }
+            }
+            foreach (var K in _currentDrawGraphLine)
+            {
+                Gizmos.color = K.Key;
+                foreach (var line in K.Value)
+                {
+                    Gizmos.DrawLine(line.Item1, line.Item2);
+                }
+            }
     }
 }

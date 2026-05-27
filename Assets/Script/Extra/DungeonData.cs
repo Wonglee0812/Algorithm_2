@@ -8,5 +8,5 @@ public struct DungeonData
     public HashSet<RectInt> walls;
     public HashSet<RectInt> doors;
     public int[,] grid;
-    public Graph<RectInt> Graph;
+    public Graph<RectInt> graph;
 }
