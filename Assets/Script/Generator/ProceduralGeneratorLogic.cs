@@ -9,7 +9,8 @@ using UnityEditor;
 
 public static class ProceduralGeneratorLogic
 {
-    //Xử lý logic để tạo ra dungeon
+    //Toàn bộ region được xấp sếp theo flow chạy của dự án
+    //Xử lý logic để tạo ra các phòng trong dungeon
     #region Space Partitioning(BSP)
     public static DungeonData BSP(List<RectInt> rooms, int minWidth, int minHeight, int wallThick, DungeonData data)
     {
@@ -68,26 +69,43 @@ public static class ProceduralGeneratorLogic
     }
 
     #endregion
-    #region Splitting function
+    #region Graph Create
+    public static void GraphCreate(DungeonData data)
+    {
+    }
+    #endregion
+
+    #region Grid
+    #endregion
+
+    #region BFS Function
+    #endregion
+
+    #region Path Finding
+    #endregion
+
+
+
+    //Các function được sử dụng 
+    #region Function
     /// <summary>
-    /// Cắt dọc
+    /// Cắt dọc, Split Vertical, theo logic BSP nên luôn nhận vào 1 giá trị lvà trả ra 2 giá trị, dùng tuple để trả giá trị
     /// </summary>
     /// <param name="minWidth"> </param>
     /// <param name="wallThick"></param>
-    /// <param name="list"></param>
-    /// <param name="remainer"></param>
+    /// <param name="input"></param>
     /// <returns></returns>
-    public static (RectInt, RectInt) SplitVertical(int minWidth, int wallThick, RectInt remainer)
+    public static (RectInt, RectInt) SplitVertical(int minWidth, int wallThick, RectInt input)//Dùng tuple để trả về 2 giá trị cùng lúc
     {
-        int xSplit = Random.Range(minWidth, remainer.width - minWidth);
-        RectInt room = new RectInt(remainer.xMin, remainer.yMin, xSplit, remainer.height);
-        RectInt remain = new RectInt(room.xMax - wallThick, remainer.yMin, remainer.xMax - (room.xMax - wallThick), remainer.height);
+        int xSplit = Random.Range(minWidth, input.width - minWidth);
+        RectInt room = new RectInt(input.xMin, input.yMin, xSplit, input.height);
+        RectInt remain = new RectInt(room.xMax - wallThick, input.yMin, input.xMax - (room.xMax - wallThick), input.height);
 
         return (room, remain);
     }
 
     /// <summary>
-    /// Cắt ngang
+    /// Cắt ngang, Split horizontal,theo logic BSP nên luôn nhận vào 1 giá trị lvà trả ra 2 giá trị, dùng tuple để trả giá trị.
     /// </summary>
     /// <param name="Height"></param>
     /// <param name="wallThick"></param>
@@ -99,14 +117,17 @@ public static class ProceduralGeneratorLogic
         int ySplit = Random.Range(Height, remainer.height - Height);
         RectInt room = new RectInt(remainer.xMin, remainer.yMin, remainer.width, ySplit);
         RectInt remain = new RectInt(remainer.xMin, room.yMax - wallThick, remainer.width, remainer.yMax - (room.yMax - wallThick));
-        return (room,remain);
+        return (room, remain);
+    }
+
+    /// <summary>
+    /// Dùng để xóa bỏ số phòng theo yêu cầu
+    /// </summary>
+    public static void CutOffTheRoom()
+    {
+
     }
     #endregion
-    #region BFS Function
-    #endregion
-    #region Grid
-    #endregion
-
 
 
 

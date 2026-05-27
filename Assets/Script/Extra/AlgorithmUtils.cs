@@ -1,8 +1,8 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 
 public class AlgorithmsUtils
 {
-
     public static bool Intersects(RectInt a, RectInt b)
     {
         return a.xMin < b.xMax &&
@@ -67,3 +67,4 @@ public class AlgorithmsUtils
         return xSide && ySide;
     }
 }
+
