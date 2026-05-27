@@ -442,7 +442,7 @@ MonoBehaviour:
   animationTime: 0.1
   roomsMinWidth: 10
   roomsMinHeight: 10
-  wallThick: 2
+  wallThick: 1
   DungeonPrefabs: []
 --- !u!1 &832575517
 GameObject:

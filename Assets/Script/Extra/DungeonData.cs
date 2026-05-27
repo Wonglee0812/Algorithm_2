@@ -6,7 +6,7 @@ public struct DungeonData
 {
     public List<RectInt> rooms;
     public HashSet<RectInt> walls;
-    public HashSet<RectInt> doors;
+    public List<RectInt> doors;
     public int[,] grid;
     public Graph<RectInt> graph;
 }

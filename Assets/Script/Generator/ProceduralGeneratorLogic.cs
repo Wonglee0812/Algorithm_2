@@ -69,10 +69,10 @@ public static class ProceduralGeneratorLogic
     }
     #endregion
 
-
     #region Graph
     public static IEnumerator GraphCreate(DungeonData data)
     {
+        data.graph.RemoveGraph();
         for(int i = 0; i < data.rooms.Count; i++)
         {
             data.graph.AddNode(data.rooms[i]);
@@ -89,15 +89,35 @@ public static class ProceduralGeneratorLogic
 
                 }
             }    
-        }
-        Debug.Log("Graph được tạo");
+        }        
     }
     #endregion
 
-    #region Grid
+    //Dò và kiểm tra đường đi bằng BFS
+    #region BFS Function
+    public static IEnumerator BFSPathFinding(DungeonData data)
+    {
+        Queue<int> q = new Queue<int>();
+        bool[] visited = new bool[data.graph.GetGraph().Count];
+        
+        q.Enqueue(0);
+        visited[0] = true;
+
+        while (q.Count > 0)
+        {
+            int i = q.Dequeue();
+            for(int j = 0; j < data.graph.GetGraph().Count; j++)
+            {
+            }
+        }    
+        
+        yield return null;
+
+    }
     #endregion
 
-    #region BFS Function
+
+    #region Grid
     #endregion
 
     #region Path Finding
@@ -137,6 +157,33 @@ public static class ProceduralGeneratorLogic
         RectInt room = new RectInt(remainer.xMin, remainer.yMin, remainer.width, ySplit);
         RectInt remain = new RectInt(remainer.xMin, room.yMax - wallThick, remainer.width, remainer.yMax - (room.yMax - wallThick));
         return (room, remain);
+    }
+
+    /// <summary>
+    /// Dùng để tạo cửa
+    /// </summary>
+    /// <param name="data"></param>
+    public static IEnumerator DoorSpliting(DungeonData data, float animationTime)
+    {
+        data.doors.Clear();
+        foreach(var r in data.rooms)
+        {
+            foreach(var nei in data.rooms)
+            {
+                if (AlgorithmsUtils.Intersects(r, nei) && r != nei)
+                {
+                    RectInt overLap = AlgorithmsUtils.Intersect(r, nei);
+                    if (overLap.size.x > 3 || overLap.size.y > 3)
+                    {
+                        RectInt door = new RectInt(overLap.xMin + (overLap.width / 2), overLap.yMin + (overLap.height / 2), 1, 1);
+                        data.doors.Add(door);
+                    }
+
+                }
+            }
+            yield return new WaitForSeconds(animationTime);
+
+        }
     }
 
     /// <summary>

@@ -21,7 +21,7 @@ public class DungeonGeneratorControl : MonoBehaviour
         //Setup
         data.rooms = new List<RectInt>();
         data.walls = new HashSet<RectInt>();
-        data.doors = new HashSet<RectInt>();
+        data.doors = new List<RectInt>();
         data.graph = new Graph<RectInt>();
         //DrawOutline
         data.rooms.Add(DungeonBound);
@@ -37,6 +37,8 @@ public class DungeonGeneratorControl : MonoBehaviour
         yield return StartCoroutine(ProceduralGeneratorLogic.BSP(data.rooms, roomsMinWidth, roomsMinHeight, wallThick, data, animationTime));
         DebugDrawingBatcher.Instance.DrawDebugRect(Color.yellow, data.rooms);
 
+        yield return StartCoroutine(ProceduralGeneratorLogic.DoorSpliting(data, animationTime));
+        DebugDrawingBatcher.Instance.DrawDebugRect(Color.cyan, data.doors);
 
         //Create the graph
         yield return StartCoroutine(ProceduralGeneratorLogic.GraphCreate(data));
