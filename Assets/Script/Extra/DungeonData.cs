@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Unity.VisualScripting;
+using UnityEditor.Embree;
 using UnityEngine;
 
 public struct DungeonData
@@ -8,4 +8,5 @@ public struct DungeonData
     public HashSet<RectInt> walls;
     public HashSet<RectInt> doors;
     public int[,] grid;
+    public Graph<RectInt> Graph;
 }

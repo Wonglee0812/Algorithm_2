@@ -386,8 +386,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 758547827}
-  - component: {fileID: 758547826}
   - component: {fileID: 758547828}
+  - component: {fileID: 758547829}
   m_Layer: 0
   m_Name: Generator
   m_TagString: Untagged
@@ -395,27 +395,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &758547826
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 758547825}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78b37a93395d36a4a855925bf168e14c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  DungeonBound:
-    x: 0
-    y: 0
-    width: 100
-    height: 100
-  roomsMinWidth: 0
-  roomsMinHeight: 0
-  wallThick: 1
-  DungeonPrefabs: []
 --- !u!4 &758547827
 Transform:
   m_ObjectHideFlags: 0
@@ -443,6 +422,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5b035e5d5e06e5b4681f68db93fdb727, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &758547829
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 758547825}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b945e22d2e3aac84f957692f7b910870, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  DungeonBound:
+    x: 0
+    y: 0
+    width: 50
+    height: 50
+  roomsMinWidth: 10
+  roomsMinHeight: 10
+  wallThick: 2
+  DungeonPrefabs: []
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0

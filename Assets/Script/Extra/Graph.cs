@@ -1,4 +1,7 @@
-﻿public class Graph<T>
+﻿using System.Collections.Generic;
+using UnityEngine;
+
+public class Graph<T>
 {
     private Dictionary<T, List<T>> adjacencyList; //Danh sách graph của các phòng liền kề nhau
     //Khởi tạo
@@ -9,22 +12,22 @@
 
     public void AddNode(T node)
     {
-        if (!adjacencyList.ConstrainsKey(node))
+        if (!adjacencyList.ContainsKey(node))
         {
             adjacencyList[node] = new List<T>();
-        }    
+        }
     }
     public void RemoveNode(T node)
     {
-        if (!adjacencyList.ConstrainsKey(node))
+        if (!adjacencyList.ContainsKey(node))
         {
-            Debug.Log("Node does not exist")
-                return;
+            Debug.Log("Node does not exist");
+            return;
         }
-        foreach(T neighbour in adjacencyList[node])
+        foreach (T neighbour in adjacencyList[node])
         {
             adjacencyList[neighbour].Remove(node);
-        }    
+        }
         adjacencyList.Remove(node);
 
     }

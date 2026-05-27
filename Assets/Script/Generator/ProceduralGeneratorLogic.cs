@@ -3,7 +3,6 @@ using UnityEngine;
 using NaughtyAttributes;
 using Unity.Jobs;
 using UnityEngine.UIElements;
-using Unity.VisualScripting;
 using System.ComponentModel.Design;
 using UnityEditor;
 
@@ -69,9 +68,12 @@ public static class ProceduralGeneratorLogic
     }
 
     #endregion
-    #region Graph Create
+    #region Graph
     public static void GraphCreate(DungeonData data)
     {
+        foreach(var room in data.rooms)
+        {
+        }    
     }
     #endregion
 
