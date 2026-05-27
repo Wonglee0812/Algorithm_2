@@ -23,17 +23,30 @@ public class DebugDrawingBatcher : MonoBehaviour
 
     }
 
-
+    /// <summary>
+    /// Dùng vẽ cho rectInt
+    /// </summary>
+    /// <param name="color"></param>
+    /// <param name="drawCall"></param>
     public void DrawDebugRect(Color color, List<RectInt> drawCall)
     {
         _currentDrawRect[color] = drawCall;
     }
+    /// <summary>
+    /// Dùng vẽ cho graph
+    /// </summary>
+    /// <param name="color"></param>
+    /// <param name="drawCall"></param>
+    /// <param name="line"></param>
     public void DrawDebugGraph(Color color, List<Vector3> drawCall, List<(Vector3, Vector3)> line)
     {
         _currentDrawGraph[color] = drawCall;
         _currentDrawGraphLine[color] = line;
         Debug.Log("Cập nhật graph");
     }
+    /// <summary>
+    /// Xóa toàn bộ batcher hiện tại
+    /// </summary>
     public void ClearBatcher()
     {
         _currentDrawRect.Clear();

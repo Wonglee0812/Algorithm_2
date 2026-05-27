@@ -6,6 +6,7 @@ using Unity.Jobs;
 using UnityEngine.UIElements;
 using System.ComponentModel.Design;
 using UnityEditor;
+using UnityEditor.Search;
 
 public static class ProceduralGeneratorLogic
 {
@@ -70,52 +71,69 @@ public static class ProceduralGeneratorLogic
     #endregion
 
     #region Graph
-    public static IEnumerator GraphCreate(DungeonData data)
+    /// <summary>
+    /// Create a whole graph to use
+    /// </summary>
+    /// <param name="data"></param>
+    public static void GraphCreate(DungeonData data)
     {
-        data.graph.RemoveGraph();
+        data.graph = new Graph<RectInt>();
         for(int i = 0; i < data.rooms.Count; i++)
         {
             data.graph.AddNode(data.rooms[i]);
         }
+    }
 
-        for (int i = 0; i < data.rooms.Count; i++)
+    /// <summary>
+    /// Thêm single node và hàng xóm xung quanh
+    /// </summary>
+    /// <param name="input"></param>
+    /// <param name="data"></param>
+    public static void GraphAdd(RectInt input, DungeonData data)
+    {
+        data.graph.AddNode(input);
+        foreach (var room in data.rooms)
         {
-            for (int j = i + 1; j < data.rooms.Count; j++)
+            if(input != room && AlgorithmsUtils.Intersects(input, room))
             {
-                if (AlgorithmsUtils.Intersects(data.rooms[i],data.rooms[j]))
-                {
-                    data.graph.AddEdge(data.rooms[i], data.rooms[j]);
-                    yield return null;
-
-                }
+                data.graph.AddEdge(input, room);
             }    
-        }        
+        }    
+
     }
     #endregion
 
-    //Dò và kiểm tra đường đi bằng BFS
     #region BFS Function
-    public static IEnumerator BFSPathFinding(DungeonData data)
+    /// <summary>
+    /// Kiểm tra dungeon cá khả liên thông với nhau không bằng BFS
+    /// </summary>
+    /// <param name="data"></param>
+    /// <returns></returns>
+    public static bool GraphBFS(DungeonData data)
     {
-        Queue<int> q = new Queue<int>();
-        bool[] visited = new bool[data.graph.GetGraph().Count];
-        
-        q.Enqueue(0);
-        visited[0] = true;
+        var allNodes = data.graph.GetGraph();
+        if (allNodes.Count <= 1) return true;
+
+        Queue<RectInt> q = new Queue<RectInt>();
+        HashSet<RectInt> visited = new HashSet<RectInt>();
+        q.Enqueue(allNodes[0]);
+        visited.Add(allNodes[0]);
 
         while (q.Count > 0)
         {
-            int i = q.Dequeue();
-            for(int j = 0; j < data.graph.GetGraph().Count; j++)
+            RectInt cur = q.Dequeue();
+            foreach(var nei in data.graph.GetNeighbors(cur))
             {
-            }
+                if(!visited.Contains(nei))
+                {
+                    visited.Add(nei);
+                    q.Enqueue(nei);
+                }   
+            }    
         }    
-        
-        yield return null;
-
+        return visited.Count == allNodes.Count;
     }
     #endregion
-
 
     #region Grid
     #endregion
@@ -160,43 +178,73 @@ public static class ProceduralGeneratorLogic
     }
 
     /// <summary>
-    /// Dùng để tạo cửa
+    /// Use to spliting doors and use these data to update the graph.
     /// </summary>
     /// <param name="data"></param>
     public static IEnumerator DoorSpliting(DungeonData data, float animationTime)
     {
         data.doors.Clear();
-        foreach(var r in data.rooms)
+        for (int i = 0; i < data.rooms.Count; i++)
         {
-            foreach(var nei in data.rooms)
+            for (int j = i + 1; j< data.rooms.Count; j++)
             {
+                RectInt r = data.rooms[i];
+                RectInt nei = data.rooms[j];
                 if (AlgorithmsUtils.Intersects(r, nei) && r != nei)
                 {
                     RectInt overLap = AlgorithmsUtils.Intersect(r, nei);
                     if (overLap.size.x > 3 || overLap.size.y > 3)
                     {
+                        //Add door to the data
                         RectInt door = new RectInt(overLap.xMin + (overLap.width / 2), overLap.yMin + (overLap.height / 2), 1, 1);
                         data.doors.Add(door);
+
+                        //Add door to the graph
+                        data.graph.AddNode(door);
+
+                        //Connect the edge from 2 room tight to this door
+                        data.graph.AddEdge(r, door);
+                        data.graph.AddEdge(nei, door);
+                        yield return new WaitForSeconds(animationTime);
+
                     }
-
                 }
-            }
-            yield return new WaitForSeconds(animationTime);
 
-        }
+            }    
+        }    
     }
 
     /// <summary>
-    /// Dùng để xóa bỏ số phòng theo yêu cầu
+    /// Use to cut off the smallest room and check by BFS method to ensure that the dungeon is fully access 
     /// </summary>
-    public static void CutOffTheRoom(DungeonData data)
+    public static IEnumerator CutOffTheRoom(DungeonData data, float percen, float animationTime)
     {
-        if (data.rooms.Count < 5) return;
-        data.rooms.Sort((a, b) => (a.width * a.height).CompareTo(b.width * b.height));
-        int numToRemove = Mathf.CeilToInt(data.rooms.Count * 0.2f);
-        data.rooms.RemoveRange(0, numToRemove);
+        if (data.rooms.Count >= 5)
+        {
+            data.rooms.Sort((a, b) => (a.width * a.height).CompareTo(b.width * b.height));
+            int numToRemove = Mathf.CeilToInt(data.rooms.Count * (percen < 1 ? percen : 0.9f));
+            for (int i = 0; i < numToRemove; i++)
+            {
+                var allNodes = data.graph.GetGraph();
+                data.graph.RemoveNode(allNodes[i]);
+                if (GraphBFS(data))
+                {
+                    data.rooms.RemoveAt(i);
+                    DebugDrawingBatcher.Instance.DrawDebugRect(Color.yellow, data.rooms);
+                }
+                else
+                {
+                    GraphAdd(data.rooms[i], data);
+                }
+                yield return new WaitForSeconds(animationTime);
+
+            }
+        }    
+
     }
     #endregion
+
+
 
 
 

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEditor.Embree;
 using UnityEngine;
 
-public struct DungeonData
+public class DungeonData
 {
     public List<RectInt> rooms;
     public HashSet<RectInt> walls;
