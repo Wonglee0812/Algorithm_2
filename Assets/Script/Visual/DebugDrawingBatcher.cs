@@ -7,8 +7,7 @@ public class DebugDrawingBatcher : MonoBehaviour
     public static DebugDrawingBatcher Instance { get; private set; }
     //Drawing lits
     private Dictionary<Color, List<RectInt>> _currentDrawRect = new Dictionary<Color, List<RectInt>>();
-    private Dictionary<Color, List<Vector3>> _currentDrawGraph = new Dictionary<Color, List<Vector3>>();
-    private Dictionary<Color, List<(Vector3, Vector3)>> _currentDrawGraphLine = new Dictionary<Color, List<(Vector3, Vector3)>>();
+    private Dictionary<Color, Graph<RectInt>> _currentDrawGraph = new Dictionary<Color, Graph<RectInt>>();
 
 
     private void Awake()
@@ -38,11 +37,9 @@ public class DebugDrawingBatcher : MonoBehaviour
     /// <param name="color"></param>
     /// <param name="drawCall"></param>
     /// <param name="line"></param>
-    public void DrawDebugGraph(Color color, List<Vector3> drawCall, List<(Vector3, Vector3)> line)
+    public void DrawDebugGraph(Color color, Graph<RectInt> drawcall)
     {
-        _currentDrawGraph[color] = drawCall;
-        _currentDrawGraphLine[color] = line;
-        Debug.Log("Cập nhật graph");
+        _currentDrawGraph[color] = drawcall;
     }
     /// <summary>
     /// Xóa toàn bộ batcher hiện tại
@@ -67,24 +64,27 @@ public class DebugDrawingBatcher : MonoBehaviour
             }    
         }
 
-        if (_currentDrawGraph == null || _currentDrawGraphLine == null || _currentDrawGraph.Count <= 0 || _currentDrawGraphLine.Count <= 0) return;
-            Debug.Log("Vẽ");
+        if (_currentDrawGraph == null || _currentDrawGraph.Count <= 0) return;
+        foreach (var K in _currentDrawGraph)
+        {
+            Gizmos.color = K.Key;
+            var graph = K.Value;
 
-            foreach (var K in _currentDrawGraph)
+            if(graph == null) continue;
+
+            foreach(var node in graph.GetGraph())
             {
-                Gizmos.color = K.Key;
-                foreach (var point in K.Value)
-                {
-                    Gizmos.DrawWireSphere(point, 1);
-                }
-            }
-            foreach (var K in _currentDrawGraphLine)
+                Vector3 pos = new Vector3(node.xMin + (node.width / 2f), 0, node.yMin + (node.height / 2f));
+                Gizmos.DrawWireSphere(pos, 1);
+
+            } 
+            
+            foreach(var edge in graph.GetEdges())
             {
-                Gizmos.color = K.Key;
-                foreach (var line in K.Value)
-                {
-                    Gizmos.DrawLine(line.Item1, line.Item2);
-                }
-            }
+                Vector3 p1 = new Vector3(edge.Item1.center.x, 0, edge.Item1.center.y);
+                Vector3 p2 = new Vector3(edge.Item2.center.x, 0, edge.Item2.center.y);
+                Gizmos.DrawLine(p1, p2);
+            }    
+        }
     }
 }

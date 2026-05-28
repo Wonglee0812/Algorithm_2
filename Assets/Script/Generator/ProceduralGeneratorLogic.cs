@@ -7,6 +7,7 @@ using UnityEngine.UIElements;
 using System.ComponentModel.Design;
 using UnityEditor;
 using UnityEditor.Search;
+using UnityEditor.TerrainTools;
 
 public static class ProceduralGeneratorLogic
 {
@@ -77,7 +78,7 @@ public static class ProceduralGeneratorLogic
     /// <param name="data"></param>
     public static void GraphCreate(DungeonData data)
     {
-        data.graph = new Graph<RectInt>();
+        data.graph.RemoveGraph();
         for(int i = 0; i < data.rooms.Count; i++)
         {
             data.graph.AddNode(data.rooms[i]);
@@ -105,7 +106,7 @@ public static class ProceduralGeneratorLogic
 
     #region BFS Function
     /// <summary>
-    /// Kiểm tra dungeon cá khả liên thông với nhau không bằng BFS
+    /// The function use to check is the dungeon fully access, return bool
     /// </summary>
     /// <param name="data"></param>
     /// <returns></returns>
@@ -135,6 +136,55 @@ public static class ProceduralGeneratorLogic
     }
     #endregion
 
+    /// <summary>
+    /// The function use to find the shortest path connecting to all rooms in the dungeon, keeping the number of door the fewest
+    /// </summary>
+    /// <param name="data"></param>
+    /// <returns></returns>
+    public static List<RectInt> BFSSpanningTree(DungeonData data)
+    {
+        //Using BFS to find the shorest way, logic is stay at a room, find the first neighbor is door, then use this door to find the second rooms and check in visited, the difference between it and causual BFS is process that will longer
+        List<RectInt> doorToRemove = new List<RectInt>();
+        List<RectInt> doorToKeep = new List<RectInt>();
+        RectInt startRoom = data.rooms[0];
+
+        Queue<RectInt> q = new Queue<RectInt>();
+        HashSet<RectInt> visited = new HashSet<RectInt>();
+
+        q.Enqueue(startRoom);
+        visited.Add(startRoom);
+        while (q.Count > 0)
+        {
+            RectInt cur = q.Dequeue();
+            foreach(var door in data.graph.GetNeighbors(cur))
+            {
+                var neiRoom = data.graph.GetNeighbors(door);
+                //Check next room
+                foreach(var r in neiRoom)
+                {
+                    //Ignore room stayed
+                    if (r == cur) continue;
+
+                    if (!visited.Contains(r))
+                    {
+                        //if the next room !visited
+                        doorToKeep.Add(door);
+                        visited.Add(r);
+                        q.Enqueue(r);
+                    }
+                }    
+            }    
+        }    
+        foreach(var d in data.doors)
+        {
+            if(!doorToKeep.Contains(d))
+            {
+                doorToRemove.Add(d);
+            }    
+        }    
+        return doorToRemove;
+    }
+
     #region Grid
     #endregion
 
@@ -144,7 +194,7 @@ public static class ProceduralGeneratorLogic
 
 
     //Các function được sử dụng 
-    #region Function
+    #region External Function
     /// <summary>
     /// Cắt dọc, Split Vertical, theo logic BSP nên luôn nhận vào 1 giá trị lvà trả ra 2 giá trị, dùng tuple để trả giá trị
     /// </summary>
@@ -181,7 +231,7 @@ public static class ProceduralGeneratorLogic
     /// Use to spliting doors and use these data to update the graph.
     /// </summary>
     /// <param name="data"></param>
-    public static IEnumerator DoorSpliting(DungeonData data, float animationTime)
+    public static void DoorSpliting(DungeonData data)
     {
         data.doors.Clear();
         for (int i = 0; i < data.rooms.Count; i++)
@@ -205,7 +255,7 @@ public static class ProceduralGeneratorLogic
                         //Connect the edge from 2 room tight to this door
                         data.graph.AddEdge(r, door);
                         data.graph.AddEdge(nei, door);
-                        yield return new WaitForSeconds(animationTime);
+                        //yield return null;
 
                     }
                 }
@@ -217,31 +267,110 @@ public static class ProceduralGeneratorLogic
     /// <summary>
     /// Use to cut off the smallest room and check by BFS method to ensure that the dungeon is fully access 
     /// </summary>
-    public static IEnumerator CutOffTheRoom(DungeonData data, float percen, float animationTime)
+    public static void CutOffTheRoom(DungeonData data, float percen)
     {
-        if (data.rooms.Count >= 5)
+        if (data.rooms.Count < 5) return;
+
+        //Sort the room from smallest to largest
+        List<RectInt> sortedRooms = new List<RectInt>(data.rooms);
+
+        sortedRooms.Sort((a, b) => (a.width * a.height).CompareTo(b.width * b.height));
+        int numToRemove = Mathf.CeilToInt(data.rooms.Count * (percen < 1 ? percen : 0.9f));
+        int removeCounted = 0;
+
+        foreach (RectInt roomToRemove in sortedRooms)
         {
-            data.rooms.Sort((a, b) => (a.width * a.height).CompareTo(b.width * b.height));
-            int numToRemove = Mathf.CeilToInt(data.rooms.Count * (percen < 1 ? percen : 0.9f));
-            for (int i = 0; i < numToRemove; i++)
+            if (removeCounted >= numToRemove) break;
+            //Cannot use RemoveRoom function becasue if use it, when the BFS check return false and have to restore the data, the neighbor data will not exist to use
+            //Find doors connecting to this room
+            List<RectInt> connectedDoor = new List<RectInt>(data.graph.GetNeighbors(roomToRemove));
+            //Remove on the graph to check
+            data.graph.RemoveNode(roomToRemove);
+            //BFS check
+            if (GraphBFS(data))
             {
-                var allNodes = data.graph.GetGraph();
-                data.graph.RemoveNode(allNodes[i]);
-                if (GraphBFS(data))
+                //Safe, continue to remove
+                data.graph.AddNode(roomToRemove);
+                foreach (var d in connectedDoor) data.graph.AddEdge(roomToRemove, d);
+
+                RemoveRoom(roomToRemove, data);
+                //Other way
                 {
-                    data.rooms.RemoveAt(i);
-                    DebugDrawingBatcher.Instance.DrawDebugRect(Color.yellow, data.rooms);
+                    //data.rooms.RemoveAt(i);
+                    //RemoveRoom(roomToRemove, data);
+                    //foreach (var d in connectedDoor)
+                    //{
+                    //    if (data.graph.GetNeighbors(d).Count < 2)
+                    //    {
+                    //        data.doors.Remove(d);
+                    //        data.graph.RemoveNode(d);
+                    //    }
+                    //}
                 }
-                else
+
+                //Remove one so the number to remove have to remove one
+                removeCounted++;
+            }
+            else
+            {
+                //Dungeon doesn't fully access, return
+                data.graph.AddNode(roomToRemove);
+                foreach (var d in connectedDoor)
                 {
-                    GraphAdd(data.rooms[i], data);
+                    data.graph.AddEdge(roomToRemove, d);
                 }
-                yield return new WaitForSeconds(animationTime);
 
             }
-        }    
-
+        }  
     }
+
+    /// <summary>
+    /// The function use to cut off the door and keep the dungeon's door is fewest but the dungeon still completely access.
+    /// </summary>
+    /// <param name="data"></param>
+    public static void CutOffTheDoor(DungeonData data)
+    {
+        foreach(var d in BFSSpanningTree(data))
+        {
+            RemoveDoor(d, data);
+        }    
+    }
+
+    /// <summary>
+    /// Function use to completely remove the room from data, graph and update the graph
+    /// </summary>
+    /// <param name="room"></param>
+    /// <param name="data"></param>
+    public static void RemoveRoom(RectInt room, DungeonData data)
+    {
+        //This function is complexity than door removing because when delete the door, we don't have to delete the room but the room is constrary
+        if (data.rooms.Contains(room))
+        {
+            List<RectInt> neiDoor = new List<RectInt>(data.graph.GetNeighbors(room));
+            foreach(var door in neiDoor)
+            {
+                RemoveDoor(door, data);
+            }
+            data.rooms.Remove(room);
+            data.graph.RemoveNode(room);
+        }    
+    }
+
+    /// <summary>
+    /// Function use to completely remove the door from data, graph and update the graph
+    /// </summary>
+    /// <param name="door">Door RectInt</param>
+    /// <param name="data">Dungeon Data</param>
+    public static void RemoveDoor(RectInt door, DungeonData data)
+    {
+        if (data.doors.Contains(door))
+        {
+            data.doors.Remove(door);
+            data.graph.RemoveNode(door);
+        }
+    }
+
+
     #endregion
 
 
@@ -249,7 +378,7 @@ public static class ProceduralGeneratorLogic
 
 
 
-
+    #region old System
     public static void RemoveSmallRoom(DungeonData data, int wallThick)
     {
         if (data.rooms.Count < 5) return;
@@ -328,23 +457,23 @@ public static class ProceduralGeneratorLogic
                     }
 
 
-                }    
-            }    
+                }
+            }
         }
 
 
         List<RectInt> connectedRooms = new List<RectInt>();
         for (int i = 0; i < data.rooms.Count; i++)
         {
-            if(visited[i])
+            if (visited[i])
             {
                 connectedRooms.Add(data.rooms[i]);
-            }    
+            }
         }
 
         data.rooms.Clear();
-        foreach(var r in connectedRooms)
-        { 
+        foreach (var r in connectedRooms)
+        {
             data.rooms.Add(r);
         }
 
@@ -373,4 +502,6 @@ public static class ProceduralGeneratorLogic
             data.walls.Add(wall);
         }
     }
+    #endregion
+
 }
