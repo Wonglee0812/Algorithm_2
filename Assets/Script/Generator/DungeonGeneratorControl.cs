@@ -40,18 +40,15 @@ public class DungeonGeneratorControl : MonoBehaviour
         yield return StartCoroutine(ProceduralGeneratorLogic.BSP(data.rooms, roomsMinWidth, roomsMinHeight, wallThick, data, animationTime));
 
         //Setup and crete the graph by the rooms data first
-        ProceduralGeneratorLogic.GraphCreate(data);
+        yield return StartCoroutine(ProceduralGeneratorLogic.GraphCreate(data, animationTime));
 
         //Spliting the door and use these door to continue update the graph
-        ProceduralGeneratorLogic.DoorSpliting(data);
+        yield return StartCoroutine(ProceduralGeneratorLogic.DoorSpliting(data, animationTime));
 
         //Cut off % smallest room
-        ProceduralGeneratorLogic.CutOffTheRoom(data, percentageRoomToCutoff);
+        yield return StartCoroutine(ProceduralGeneratorLogic.CutOffTheRoom(data, percentageRoomToCutoff, animationTime));
 
         //Cut off the door, spanning tree
-        ProceduralGeneratorLogic.CutOffTheDoor(data);
-
-
-
+        yield return StartCoroutine(ProceduralGeneratorLogic.CutOffTheDoor(data, animationTime));
     }    
 }

@@ -76,12 +76,13 @@ public static class ProceduralGeneratorLogic
     /// Create a whole graph to use
     /// </summary>
     /// <param name="data"></param>
-    public static void GraphCreate(DungeonData data)
+    public static IEnumerator GraphCreate(DungeonData data, float animationTime)
     {
         data.graph.RemoveGraph();
         for(int i = 0; i < data.rooms.Count; i++)
         {
             data.graph.AddNode(data.rooms[i]);
+            yield return new WaitForSeconds(animationTime);
         }
     }
 
@@ -134,8 +135,6 @@ public static class ProceduralGeneratorLogic
         }    
         return visited.Count == allNodes.Count;
     }
-    #endregion
-
     /// <summary>
     /// The function use to find the shortest path connecting to all rooms in the dungeon, keeping the number of door the fewest
     /// </summary>
@@ -156,11 +155,11 @@ public static class ProceduralGeneratorLogic
         while (q.Count > 0)
         {
             RectInt cur = q.Dequeue();
-            foreach(var door in data.graph.GetNeighbors(cur))
+            foreach (var door in data.graph.GetNeighbors(cur))
             {
                 var neiRoom = data.graph.GetNeighbors(door);
                 //Check next room
-                foreach(var r in neiRoom)
+                foreach (var r in neiRoom)
                 {
                     //Ignore room stayed
                     if (r == cur) continue;
@@ -172,18 +171,19 @@ public static class ProceduralGeneratorLogic
                         visited.Add(r);
                         q.Enqueue(r);
                     }
-                }    
-            }    
-        }    
-        foreach(var d in data.doors)
+                }
+            }
+        }
+        foreach (var d in data.doors)
         {
-            if(!doorToKeep.Contains(d))
+            if (!doorToKeep.Contains(d))
             {
                 doorToRemove.Add(d);
-            }    
-        }    
+            }
+        }
         return doorToRemove;
     }
+    #endregion
 
     #region Grid
     #endregion
@@ -231,7 +231,7 @@ public static class ProceduralGeneratorLogic
     /// Use to spliting doors and use these data to update the graph.
     /// </summary>
     /// <param name="data"></param>
-    public static void DoorSpliting(DungeonData data)
+    public static IEnumerator DoorSpliting(DungeonData data, float animationTime)
     {
         data.doors.Clear();
         for (int i = 0; i < data.rooms.Count; i++)
@@ -255,7 +255,7 @@ public static class ProceduralGeneratorLogic
                         //Connect the edge from 2 room tight to this door
                         data.graph.AddEdge(r, door);
                         data.graph.AddEdge(nei, door);
-                        //yield return null;
+                        yield return new WaitForSeconds(animationTime);
 
                     }
                 }
@@ -267,9 +267,10 @@ public static class ProceduralGeneratorLogic
     /// <summary>
     /// Use to cut off the smallest room and check by BFS method to ensure that the dungeon is fully access 
     /// </summary>
-    public static void CutOffTheRoom(DungeonData data, float percen)
+    public static IEnumerator CutOffTheRoom(DungeonData data, float percen, float animaionTime)
     {
-        if (data.rooms.Count < 5) return;
+        if (data.rooms.Count < 5)
+            yield return null;
 
         //Sort the room from smallest to largest
         List<RectInt> sortedRooms = new List<RectInt>(data.rooms);
@@ -294,6 +295,8 @@ public static class ProceduralGeneratorLogic
                 foreach (var d in connectedDoor) data.graph.AddEdge(roomToRemove, d);
 
                 RemoveRoom(roomToRemove, data);
+                yield return new WaitForSeconds(animaionTime);
+
                 //Other way
                 {
                     //data.rooms.RemoveAt(i);
@@ -328,12 +331,14 @@ public static class ProceduralGeneratorLogic
     /// The function use to cut off the door and keep the dungeon's door is fewest but the dungeon still completely access.
     /// </summary>
     /// <param name="data"></param>
-    public static void CutOffTheDoor(DungeonData data)
+    public static IEnumerator CutOffTheDoor(DungeonData data, float animationTime)
     {
         foreach(var d in BFSSpanningTree(data))
         {
             RemoveDoor(d, data);
-        }    
+            yield return new WaitForSeconds(animationTime);
+
+        }
     }
 
     /// <summary>
@@ -346,7 +351,7 @@ public static class ProceduralGeneratorLogic
         //This function is complexity than door removing because when delete the door, we don't have to delete the room but the room is constrary
         if (data.rooms.Contains(room))
         {
-            List<RectInt> neiDoor = new List<RectInt>(data.graph.GetNeighbors(room));
+            List<RectInt> neiDoor = new List<RectInt>(data.graph.GetNeighbors(room));//Modify to solve Spanning tree bug
             foreach(var door in neiDoor)
             {
                 RemoveDoor(door, data);
