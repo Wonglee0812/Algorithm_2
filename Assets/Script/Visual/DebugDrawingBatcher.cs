@@ -1,6 +1,8 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
-
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 public class DebugDrawingBatcher : MonoBehaviour
 {
     //Singleton
@@ -8,7 +10,7 @@ public class DebugDrawingBatcher : MonoBehaviour
     //Drawing lits
     private Dictionary<Color, List<RectInt>> _currentDrawRect = new Dictionary<Color, List<RectInt>>();
     private Dictionary<Color, Graph<RectInt>> _currentDrawGraph = new Dictionary<Color, Graph<RectInt>>();
-
+    private Dictionary<Vector2Int, int> _debugMarchingIDs = new Dictionary<Vector2Int, int>();
 
     private void Awake()
     {
@@ -41,6 +43,12 @@ public class DebugDrawingBatcher : MonoBehaviour
     {
         _currentDrawGraph[color] = drawcall;
     }
+    public void DrawMarchingText(Vector3 position, int id)
+    {
+        // Convert sang int key để tránh floating point error
+        Vector2Int key = new Vector2Int(Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z));
+        _debugMarchingIDs[key] = id;
+    }
     /// <summary>
     /// Xóa toàn bộ batcher hiện tại
     /// </summary>
@@ -48,10 +56,12 @@ public class DebugDrawingBatcher : MonoBehaviour
     {
         _currentDrawRect.Clear();
         _currentDrawGraph.Clear();
+        _debugMarchingIDs.Clear();
     }    
 
     private void OnDrawGizmos()
     {
+        //Use to draw a box such as room and door.
         if(_currentDrawRect == null || _currentDrawRect.Count <= 0) return;
         foreach(var K in _currentDrawRect)
         {
@@ -63,7 +73,7 @@ public class DebugDrawingBatcher : MonoBehaviour
                     Gizmos.DrawWireCube(center, size);
             }    
         }
-
+        //Use to draw graph node and edge
         if (_currentDrawGraph == null || _currentDrawGraph.Count <= 0) return;
         foreach (var K in _currentDrawGraph)
         {
@@ -86,5 +96,24 @@ public class DebugDrawingBatcher : MonoBehaviour
                 Gizmos.DrawLine(p1, p2);
             }    
         }
+
+#if UNITY_EDITOR
+        if (_debugMarchingIDs != null && _debugMarchingIDs.Count > 0)
+        {
+            // Tùy chỉnh màu sắc và kích cỡ chữ / Customize text color and size
+            GUIStyle style = new GUIStyle();
+            style.normal.textColor = Color.red;
+            style.fontSize = 14;
+            style.fontStyle = FontStyle.Bold;
+            style.alignment = TextAnchor.MiddleCenter; // Canh giữa chữ / Center the text
+
+            foreach (var kvp in _debugMarchingIDs)
+            {
+                // Rebuild Vector3 từ key
+                Vector3 pos = new Vector3(kvp.Key.x, 0, kvp.Key.y);
+                Handles.Label(pos, kvp.Value.ToString(), style);
+            }
+        }
+#endif
     }
 }

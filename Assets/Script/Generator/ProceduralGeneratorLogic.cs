@@ -194,33 +194,55 @@ public static class ProceduralGeneratorLogic
     public static void GridCreate(DungeonData data, RectInt dungeonBound)
     {
         //setup the grid by the dungeon size
-        data.grid = new int[dungeonBound.width, dungeonBound.height];
+        data.grid = new int[dungeonBound.width + 1, dungeonBound.height + 1];
 
         //Fill all the grid with 1
-        for(int x = 0; x < dungeonBound.width; x++)
-            for(int y = 0; y < dungeonBound.height; y++)
+        for(int x = 0; x < data.grid.GetLength(0); x++)
+            for(int y = 0; y < data.grid.GetLength(1); y++)
             {
                 data.grid[x, y] = 1;
-            }    
+            }
 
         //Carve the floor on the grid with 0
-        foreach(var r in data.rooms)
+        foreach (var r in data.rooms)
         {
-            for(int x = 0; x < r.width; x++)
-                for (int y = 0;y < r.height; y++)
+            for (int x = r.xMin; x <= r.xMax; x++)
+                for (int y = r.yMin; y <= r.yMax; y++)
                 {
                     //Coordinate Normalization 
                     data.grid[x - dungeonBound.xMin, y - dungeonBound.yMin] = 0;
-                }    
+                }
+        }
+
+        foreach (var w in data.walls)
+        {
+            for (int x = w.xMin; x <= w.xMax; x++)
+                for (int y = w.yMin; y <= w.yMax; y++)
+                {
+                    //Coordinate Normalization 
+                    data.grid[x - dungeonBound.xMin, y - dungeonBound.yMin] = 1;
+                }
+        }
+
+        // 4. BỨC TƯỜNG BIÊN GIỚI (CỐ ĐỊNH)
+        // Dùng vòng lặp ép buộc viền ngoài cùng của Grid phải luôn là 1
+        for (int x = 0; x < data.grid.GetLength(0); x++)
+        {
+            data.grid[x, 0] = 1; // Cạnh dưới
+            data.grid[x, data.grid.GetLength(1) - 1] = 1; // Cạnh trên
+        }
+        for (int y = 0; y < data.grid.GetLength(1); y++)
+        {
+            data.grid[0, y] = 1; // Cạnh trái
+            data.grid[data.grid.GetLength(0) - 1, y] = 1; // Cạnh phải
         }
 
         //Carve the door on thẻ grid into 0, the cells of door become to floor
         foreach (var d in data.doors)
         {
-            for (int x = 0; x < d.width; x++)
-                for (int y = 0; y < d.height; y++)
+            for (int x = d.xMin; x <= d.xMax; x++)
+                for (int y = d.yMin; y <= d.yMax; y++)
                 {
-                    //
                     data.grid[x - dungeonBound.xMin, y - dungeonBound.yMin] = 0;
                 }
         }
@@ -267,10 +289,10 @@ public static class ProceduralGeneratorLogic
     }
 
     /// <summary>
-    /// Use to spliting doors and use these data to update the graph.
+    /// Use to spliting doors, wall and use these data to update the graph.
     /// </summary>
     /// <param name="data"></param>
-    public static IEnumerator DoorSpliting(DungeonData data, float animationTime)
+    public static IEnumerator DoornWallSpliting(DungeonData data,float animationTime)
     {
         data.doors.Clear();
         for (int i = 0; i < data.rooms.Count; i++)
@@ -282,6 +304,8 @@ public static class ProceduralGeneratorLogic
                 if (AlgorithmsUtils.Intersects(r, nei) && r != nei)
                 {
                     RectInt overLap = AlgorithmsUtils.Intersect(r, nei);
+                    RectInt wall = new RectInt(overLap.xMin, overLap.yMin, overLap.width, overLap.height);
+                    data.walls.Add(overLap);
                     if (overLap.size.x > 3 || overLap.size.y > 3)
                     {
                         //Add door to the data

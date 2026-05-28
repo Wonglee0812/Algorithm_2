@@ -5,8 +5,9 @@ using UnityEngine;
 public class DungeonData
 {
     public List<RectInt> rooms;
-    public HashSet<RectInt> walls;
+    public List<RectInt> walls;
     public List<RectInt> doors;
     public int[,] grid;
+    public List<GameObject> visualData;
     public Graph<RectInt> graph;
 }

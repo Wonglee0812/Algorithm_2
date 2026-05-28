@@ -21,15 +21,17 @@ public class DungeonGeneratorControl : MonoBehaviour
     {
         //Setup
         data.rooms = new List<RectInt>();
-        data.walls = new HashSet<RectInt>();
+        data.walls = new List<RectInt>();
         data.doors = new List<RectInt>();
         data.graph = new Graph<RectInt>();
+        data.visualData = new List<GameObject>(DungeonPrefabs);
         DebugDrawingBatcher.Instance.ClearBatcher();
         //DrawOutline
         data.rooms.Add(DungeonBound);
         DebugDrawingBatcher.Instance.DrawDebugRect(Color.yellow, data.rooms);
         DebugDrawingBatcher.Instance.DrawDebugRect(Color.cyan, data.doors);
         DebugDrawingBatcher.Instance.DrawDebugGraph(Color.blue, data.graph);
+        //DebugDrawingBatcher.Instance.DrawDebugRect(Color.blue, data.walls);
         //Generator
         StartCoroutine(Generator());
     }
@@ -43,7 +45,7 @@ public class DungeonGeneratorControl : MonoBehaviour
         yield return StartCoroutine(ProceduralGeneratorLogic.GraphCreate(data, animationTime));
 
         //Spliting the door and use these door to continue update the graph
-        yield return StartCoroutine(ProceduralGeneratorLogic.DoorSpliting(data, animationTime));
+        yield return StartCoroutine(ProceduralGeneratorLogic.DoornWallSpliting(data ,animationTime));
 
         //Cut off % smallest room
         yield return StartCoroutine(ProceduralGeneratorLogic.CutOffTheRoom(data, percentageRoomToCutoff, animationTime));
@@ -53,5 +55,13 @@ public class DungeonGeneratorControl : MonoBehaviour
 
         //Create a grid for visual draw
         ProceduralGeneratorLogic.GridCreate(data, DungeonBound);
-    }    
+        //yield return StartCoroutine(VisualDrawing.DebugRawGridNodes(data, DungeonBound, animationTime * 2));
+        //Fill wall by marching square
+        yield return StartCoroutine(VisualDrawing.MarchingSquare(data, DungeonBound, animationTime));
+
+        //Flood fill
+        yield return StartCoroutine(VisualDrawing.FloodFill(data, data.rooms[0].position, 0, 2));
+        //yield return StartCoroutine(VisualDrawing.DebugRawGridNodes(data, DungeonBound, animationTime * 2));
+
+    }
 }
