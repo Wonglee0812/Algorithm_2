@@ -426,7 +426,7 @@ MonoBehaviour:
     y: 0
     width: 50
     height: 50
-  animationTime: 0.1
+  animationTime: 0
   percentageRoomToCutoff: 0.3
   roomsMinWidth: 10
   roomsMinHeight: 10
