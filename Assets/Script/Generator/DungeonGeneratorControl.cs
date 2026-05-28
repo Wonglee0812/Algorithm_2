@@ -50,5 +50,8 @@ public class DungeonGeneratorControl : MonoBehaviour
 
         //Cut off the door, spanning tree
         yield return StartCoroutine(ProceduralGeneratorLogic.CutOffTheDoor(data, animationTime));
+
+        //Create a grid for visual draw
+        ProceduralGeneratorLogic.GridCreate(data, DungeonBound);
     }    
 }

@@ -186,6 +186,45 @@ public static class ProceduralGeneratorLogic
     #endregion
 
     #region Grid
+    /// <summary>
+    /// This function use to carve a grid from dungeon data, with value 1 is wall and 0 is nothing
+    /// </summary>
+    /// <param name="data"></param>
+    /// <param name="dungeonBound"></param>
+    public static void GridCreate(DungeonData data, RectInt dungeonBound)
+    {
+        //setup the grid by the dungeon size
+        data.grid = new int[dungeonBound.width, dungeonBound.height];
+
+        //Fill all the grid with 1
+        for(int x = 0; x < dungeonBound.width; x++)
+            for(int y = 0; y < dungeonBound.height; y++)
+            {
+                data.grid[x, y] = 1;
+            }    
+
+        //Carve the floor on the grid with 0
+        foreach(var r in data.rooms)
+        {
+            for(int x = 0; x < r.width; x++)
+                for (int y = 0;y < r.height; y++)
+                {
+                    //Coordinate Normalization 
+                    data.grid[x - dungeonBound.xMin, y - dungeonBound.yMin] = 0;
+                }    
+        }
+
+        //Carve the door on thẻ grid into 0, the cells of door become to floor
+        foreach (var d in data.doors)
+        {
+            for (int x = 0; x < d.width; x++)
+                for (int y = 0; y < d.height; y++)
+                {
+                    //
+                    data.grid[x - dungeonBound.xMin, y - dungeonBound.yMin] = 0;
+                }
+        }
+    }
     #endregion
 
     #region Path Finding
