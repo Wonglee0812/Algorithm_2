@@ -28,12 +28,13 @@ public static class VisualDrawing
                 
                 //Caculate the id for tilemap
                 int id = B_R * 1 + T_R * 2 + T_L * 4 + B_L * 8;
-                Vector3 center = new Vector3(x + dungeonBound.xMin + 0.5f, 0, y + dungeonBound.yMin + 0.5f);
-                if (id >= 0 && id <= 15)
+                Vector3 center = new Vector3(x + dungeonBound.xMin, 0, y + dungeonBound.yMin);
+                if (id >= 0 && id < 15)
                 {
-                    DebugDrawingBatcher.Instance.DrawMarchingText(center, id);
+                    //DebugDrawingBatcher.Instance.DrawMarchingText(center, id);
+                    GraphicDraw(center, data, id);
                 }
-                //GraphicDraw(center, data, id);
+
             }
             yield return new WaitForSeconds(animationTime);
 
@@ -104,34 +105,16 @@ public static class VisualDrawing
     /// <param name="id"></param>
     public static void GraphicDraw(Vector3 center, DungeonData data, int id)
     {
-        var wall = GameObject.Instantiate(data.visualData[id], center, Quaternion.identity);
-    }
-
-    /// <summary>
-    /// Hàm soi Lưới Grid thuần túy (Không dùng Marching Squares)
-    /// The function to inspect the pure Grid (Without Marching Squares)
-    /// </summary>
-    public static IEnumerator DebugRawGridNodes(DungeonData data, RectInt dungeonBound, float animationTime)
-    {
-        // Duyệt toàn bộ mảng gốc (không trừ 1)
-        // Iterate through the entire raw array (no minus 1)
-        for (int x = 0; x < data.grid.GetLength(0); x++)
+        if (data.visualData != null && id < data.visualData.Count && data.visualData[id] != null)
         {
-            for (int y = 0; y < data.grid.GetLength(1); y++)
-            {
-                int nodeValue = data.grid[x, y];
-
-                // TỌA ĐỘ CHUẨN XÁC CỦA CÂY CỌC (Không có +0.5)
-                // THE EXACT COORDINATE OF THE PEG (No +0.5)
-                Vector3 nodePos = new Vector3(x + dungeonBound.xMin, 0, y + dungeonBound.yMin);
-
-                // Gửi giá trị 0 hoặc 1 thẳng cho Họa sĩ để in ra
-                // Send value 0 or 1 straight to the Artist to print out
-                DebugDrawingBatcher.Instance.DrawMarchingText(nodePos, nodeValue);
-            }
-            if (animationTime > 0) yield return new WaitForSeconds(animationTime);
+            GameObject.Instantiate(data.visualData[id], center, Quaternion.identity);
+        }
+        else
+        {
+            Debug.LogWarning($"Thiếu Asset cho ID: {id} / Missing Asset for ID: {id}");
         }
     }
+
     #endregion
 
 }

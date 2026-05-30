@@ -55,13 +55,12 @@ public class DungeonGeneratorControl : MonoBehaviour
 
         //Create a grid for visual draw
         ProceduralGeneratorLogic.GridCreate(data, DungeonBound);
-        //yield return StartCoroutine(VisualDrawing.DebugRawGridNodes(data, DungeonBound, animationTime * 2));
+
         //Fill wall by marching square
         yield return StartCoroutine(VisualDrawing.MarchingSquare(data, DungeonBound, animationTime));
 
         //Flood fill
         yield return StartCoroutine(VisualDrawing.FloodFill(data, data.rooms[0].position, 0, 2));
-        //yield return StartCoroutine(VisualDrawing.DebugRawGridNodes(data, DungeonBound, animationTime * 2));
 
     }
 }

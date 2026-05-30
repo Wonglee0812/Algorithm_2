@@ -431,7 +431,23 @@ MonoBehaviour:
   roomsMinWidth: 10
   roomsMinHeight: 10
   wallThick: 1
-  DungeonPrefabs: []
+  DungeonPrefabs:
+  - {fileID: 2506632120149290187, guid: c6eaacd4102f03a44bce8138acd7d5a5, type: 3}
+  - {fileID: 351950878739741214, guid: e628f6e592efc3147ab07aecd88e13ad, type: 3}
+  - {fileID: 5904563412414335621, guid: 46ab4d94741659942bcb30b6eee26f97, type: 3}
+  - {fileID: 3014250793629613776, guid: 15845fcf16497554fa9bc543ec6d53fd, type: 3}
+  - {fileID: 6018974382249872269, guid: c5a37c9dcfb771b489068f304e6f71c6, type: 3}
+  - {fileID: 2952638285855281925, guid: 005631644ed5d3147993cc7a24e94a24, type: 3}
+  - {fileID: 7832714571636786164, guid: 2149e1b27cc99474d996f0d2bf15c1d7, type: 3}
+  - {fileID: 3910918943537641075, guid: ec2a3a6529e349743bcecb1d0de6cb1f, type: 3}
+  - {fileID: 9112776656743999732, guid: 6d68a3a366d9fe142b52cca9eae20e6f, type: 3}
+  - {fileID: 8192106016643476949, guid: 501117d22b09ea94bb85b85fa5f07e4c, type: 3}
+  - {fileID: 5458465582070344943, guid: 0db1f592a50189743b1ac86d210b5a12, type: 3}
+  - {fileID: 3319899721771956846, guid: a505c6f758ad4604a9d5726b6e8f9cba, type: 3}
+  - {fileID: 5087192660681508096, guid: 15677cf062b30cb47a82e0775d5abfa0, type: 3}
+  - {fileID: 4309761445555422146, guid: 168236e7676c9f14aa79b5683e248f8f, type: 3}
+  - {fileID: 2027166182487816144, guid: 9908dde914368f6429aab3f903218112, type: 3}
+  - {fileID: 992518545629847993, guid: 77848f6a4e276c14096805a416a290bd, type: 3}
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0
