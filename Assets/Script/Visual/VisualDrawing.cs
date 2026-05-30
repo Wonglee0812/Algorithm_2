@@ -18,21 +18,21 @@ public static class VisualDrawing
     {
         for (int x = 0; x < data.grid.GetLength(0) - 1; x++)
         {
-            for(int y = 0; y < data.grid.GetLength(1) - 1; y++)
+            for (int y = 0; y < data.grid.GetLength(1) - 1; y++)
             {
                 //Get 4 point to caculate the id for tilemap, with pivot is a left corner of cell and a distance is 1 unit.
                 int B_L = data.grid[x, y];
                 int B_R = data.grid[x + 1, y];
                 int T_L = data.grid[x, y + 1];
                 int T_R = data.grid[x + 1, y + 1];
-                
+
                 //Caculate the id for tilemap
                 int id = B_R * 1 + T_R * 2 + T_L * 4 + B_L * 8;
-                Vector3 center = new Vector3(x + dungeonBound.xMin, 0, y + dungeonBound.yMin);
+                Vector3 pivot = new Vector3(x + dungeonBound.xMin, 0, y + dungeonBound.yMin);
                 if (id >= 0 && id < 15)
                 {
-                    //DebugDrawingBatcher.Instance.DrawMarchingText(center, id);
-                    GraphicDraw(center, data, id);
+                    DebugDrawingBatcher.Instance.DrawMarchingText(pivot, id);
+                    //GraphicDraw(pivot, data, id);
                 }
 
             }
@@ -50,12 +50,13 @@ public static class VisualDrawing
     /// <param name="startPoint"></param>
     /// <param name="targetValue">Value on the grid that would be replace</param>
     /// <param name="replacementValue">Value to replace</param>
-    public static IEnumerator FloodFill(DungeonData data, Vector2Int startPoint, int targetValue, int replacementValue)
+    public static IEnumerator FloodFill(DungeonData data, Vector2Int startPoint, int targetValue, int replacementValue, RectInt dungeonBound)
     {
         if (targetValue != replacementValue)
         {
             if (data.grid[startPoint.x, startPoint.y] == targetValue)
             {
+                Debug.Log("flood");
                 //Take width and height
                 int width = data.grid.GetLength(0);
                 int height = data.grid.GetLength(1);
@@ -69,10 +70,15 @@ public static class VisualDrawing
                 q.Enqueue(startPoint);
                 data.grid[startPoint.x, startPoint.y] = replacementValue;
 
+                Vector3 center = new Vector3(startPoint.x - dungeonBound.xMin + 0.5f, 0, startPoint.y - dungeonBound.yMin + 0.5f);
+                GraphicDraw(center, data, 0);
+                //Frame combine
+                int iterations = 0;
                 while (q.Count > 0)
                 {
                     Vector2Int cur = q.Dequeue();
-                    yield return new WaitForSeconds(0.1f);
+                    iterations++;
+                    if (iterations % 5 == 0) yield return null;
                     //Fill current cells
                     foreach (Vector2Int dir in directions)
                     {
@@ -85,11 +91,12 @@ public static class VisualDrawing
                             if (data.grid[nei.x, nei.y] == targetValue)
                             {
                                 data.grid[nei.x, nei.y] = replacementValue;
+                                Vector3 cen = new Vector3(nei.x - dungeonBound.xMin + 0.5f, 0, nei.y - dungeonBound.yMin + 0.5f);
+                                GraphicDraw(cen, data, 0);
                                 q.Enqueue(nei);
                             }
                         }
                     }
-
                 }
             }
         }
@@ -114,7 +121,6 @@ public static class VisualDrawing
             Debug.LogWarning($"Thiếu Asset cho ID: {id} / Missing Asset for ID: {id}");
         }
     }
+}
 
     #endregion
-
-}

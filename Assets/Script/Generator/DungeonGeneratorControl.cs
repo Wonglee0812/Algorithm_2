@@ -9,6 +9,7 @@ public class DungeonGeneratorControl : MonoBehaviour
     [SerializeField] private RectInt DungeonBound;
     [SerializeField] private float animationTime;
     [SerializeField] private float percentageRoomToCutoff;
+    [SerializeField] private bool isGrid, isMarching, isFloodfill;
     [Space]
     [Tooltip("Setting the room properties")]
     [SerializeField] private int roomsMinWidth, roomsMinHeight, wallThick;
@@ -55,12 +56,24 @@ public class DungeonGeneratorControl : MonoBehaviour
 
         //Create a grid for visual draw
         ProceduralGeneratorLogic.GridCreate(data, DungeonBound);
+        if(isGrid)
+        DebugDrawingBatcher.Instance.DrawGrid(data.grid, DungeonBound);
 
         //Fill wall by marching square
+        if (isMarching)
         yield return StartCoroutine(VisualDrawing.MarchingSquare(data, DungeonBound, animationTime));
 
         //Flood fill
-        yield return StartCoroutine(VisualDrawing.FloodFill(data, data.rooms[0].position, 0, 2));
+        if (isFloodfill)
+        {
+            int centerX = data.rooms[0].xMin + (data.rooms[0].width / 2);
+            int centerY = data.rooms[0].yMin + (data.rooms[0].height / 2);
+
+            //Transfer position to local index
+            Vector2Int localStartNode = new Vector2Int(centerX - DungeonBound.xMin, centerY - DungeonBound.yMin);
+            yield return StartCoroutine(VisualDrawing.FloodFill(data, localStartNode,0, 2 , DungeonBound));
+        }    
+
 
     }
 }

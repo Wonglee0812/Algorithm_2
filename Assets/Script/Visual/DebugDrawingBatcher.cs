@@ -10,7 +10,9 @@ public class DebugDrawingBatcher : MonoBehaviour
     //Drawing lits
     private Dictionary<Color, List<RectInt>> _currentDrawRect = new Dictionary<Color, List<RectInt>>();
     private Dictionary<Color, Graph<RectInt>> _currentDrawGraph = new Dictionary<Color, Graph<RectInt>>();
-    private Dictionary<Vector2Int, int> _debugMarchingIDs = new Dictionary<Vector2Int, int>();
+    private Dictionary<Vector3, int> _debugMarchingIDs = new Dictionary<Vector3, int>();
+    private int[,] _gridReference;
+    private RectInt _gridBoundReference;
 
     private void Awake()
     {
@@ -43,11 +45,24 @@ public class DebugDrawingBatcher : MonoBehaviour
     {
         _currentDrawGraph[color] = drawcall;
     }
+    /// <summary>
+    /// Dùng để vẽ debug marching square
+    /// </summary>
+    /// <param name="position"></param>
+    /// <param name="id"></param>
     public void DrawMarchingText(Vector3 position, int id)
     {
-        // Convert sang int key để tránh floating point error
-        Vector2Int key = new Vector2Int(Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z));
-        _debugMarchingIDs[key] = id;
+        _debugMarchingIDs[position] = id;
+    }
+    /// <summary>
+    /// Dùng để vẽ debug grid
+    /// </summary>
+    /// <param name="position"></param>
+    /// <param name="value"></param>
+    public void DrawGrid(int[,] grid, RectInt bound)
+    {
+        _gridReference = grid;
+        _gridBoundReference = bound;
     }
     /// <summary>
     /// Xóa toàn bộ batcher hiện tại
@@ -57,6 +72,7 @@ public class DebugDrawingBatcher : MonoBehaviour
         _currentDrawRect.Clear();
         _currentDrawGraph.Clear();
         _debugMarchingIDs.Clear();
+        _gridReference = null;
     }    
 
     private void OnDrawGizmos()
@@ -73,6 +89,7 @@ public class DebugDrawingBatcher : MonoBehaviour
                     Gizmos.DrawWireCube(center, size);
             }    
         }
+
         //Use to draw graph node and edge
         if (_currentDrawGraph == null || _currentDrawGraph.Count <= 0) return;
         foreach (var K in _currentDrawGraph)
@@ -97,21 +114,43 @@ public class DebugDrawingBatcher : MonoBehaviour
             }    
         }
 
-#if UNITY_EDITOR
+
+#if UNITY_EDITOR //Using editor to prevent crash or bug when build game
+        //Use to draw grid and marching square
         if (_debugMarchingIDs != null && _debugMarchingIDs.Count > 0)
         {
-            // Tùy chỉnh màu sắc và kích cỡ chữ / Customize text color and size
+            //Customize text color and size
             GUIStyle style = new GUIStyle();
-            style.normal.textColor = Color.red;
-            style.fontSize = 14;
+            style.normal.textColor = Color.black;
+            style.fontSize = 11;
             style.fontStyle = FontStyle.Bold;
-            style.alignment = TextAnchor.MiddleCenter; // Canh giữa chữ / Center the text
+            style.alignment = TextAnchor.MiddleCenter; //Center the text
 
             foreach (var kvp in _debugMarchingIDs)
             {
                 // Rebuild Vector3 từ key
-                Vector3 pos = new Vector3(kvp.Key.x, 0, kvp.Key.y);
+                Vector3 pos = new Vector3(kvp.Key.x + 1f, 0, kvp.Key.z + 1f);
                 Handles.Label(pos, kvp.Value.ToString(), style);
+            }
+        }
+
+        if (_gridReference != null)
+        {
+            GUIStyle style = new GUIStyle();
+            style.normal.textColor = Color.black;
+            style.fontSize = 11;
+            style.fontStyle = FontStyle.Bold;
+            style.alignment = TextAnchor.MiddleCenter;
+
+            // Tự động quét mảng grid gốc mỗi frame / Automatically scan the raw grid array every frame
+            for (int x = 0; x < _gridReference.GetLength(0); x++)
+            {
+                for (int y = 0; y < _gridReference.GetLength(1); y++)
+                {
+                    int value = _gridReference[x, y];
+                    Vector3 pos = new Vector3(x + _gridBoundReference.xMin + 0.5f, 0, y + _gridBoundReference.yMin + 0.5f);
+                    UnityEditor.Handles.Label(pos, value.ToString(), style);
+                }
             }
         }
 #endif
