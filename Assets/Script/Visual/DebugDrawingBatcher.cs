@@ -1,5 +1,7 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
+using UnityEditor.Experimental.GraphView;
+
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -10,6 +12,9 @@ public class DebugDrawingBatcher : MonoBehaviour
     //Drawing lits
     private Dictionary<Color, List<RectInt>> _currentDrawRect = new Dictionary<Color, List<RectInt>>();
     private Dictionary<Color, Graph<RectInt>> _currentDrawGraph = new Dictionary<Color, Graph<RectInt>>();
+    private Dictionary<Color, HashSet<Vector2>> _currentDrawNode = new Dictionary<Color, HashSet<Vector2>>();
+    private Dictionary<Color, Vector2> _currentDrawSingleNode = new Dictionary<Color, Vector2>();
+    private Dictionary<Color, List<Vector2>> _currentDrawPath = new Dictionary<Color, List<Vector2>>();
     private Dictionary<Vector3, int> _debugMarchingIDs = new Dictionary<Vector3, int>();
     private int[,] _gridReference;
     private RectInt _gridBoundReference;
@@ -65,6 +70,30 @@ public class DebugDrawingBatcher : MonoBehaviour
         _gridBoundReference = bound;
     }
     /// <summary>
+    /// Dùng để vẽ List node
+    /// </summary>
+    /// <param name="node"></param>
+    /// <param name="color"></param>
+    public void DrawNode(HashSet<Vector2> node, Color color)
+    {
+        _currentDrawNode[color] = node;
+    }    
+    /// <summary>
+    /// Dùng để vẽ single node
+    /// </summary>
+    /// <param name="node"></param>
+    /// <param name="color"></param>
+    public void DrawSingleNode(Vector2 node, Color color)
+    {
+        _currentDrawSingleNode[color] = node;
+    }
+    public void DrawPath(List<Vector2> path, Color color)
+    {
+        _currentDrawPath[color] = path;
+    }
+
+
+    /// <summary>
     /// Xóa toàn bộ batcher hiện tại
     /// </summary>
     public void ClearBatcher()
@@ -113,6 +142,53 @@ public class DebugDrawingBatcher : MonoBehaviour
                 Gizmos.DrawLine(p1, p2);
             }    
         }
+
+        //Use to draw node
+        if (_currentDrawNode == null || _currentDrawNode.Count <= 0) return;
+        foreach (var K in _currentDrawNode)
+        {
+            Gizmos.color = K.Key;
+            var node = K.Value;
+            if (node == null) continue;
+            foreach(var n in node)
+            {
+                Vector3 pos = new Vector3(n.x, 0.5f,n.y);
+                Gizmos.DrawWireSphere(pos, 0.2f);
+            }    
+        }
+
+        //Use to draw single node
+        if (_currentDrawSingleNode == null || _currentDrawSingleNode.Count <= 0) return;
+        foreach (var K in _currentDrawSingleNode)
+        {
+            Gizmos.color = K.Key;
+            var node = K.Value;
+            if (node == null) continue;
+                Vector3 pos = new Vector3(node.x, 0.5f, node.y);
+                Gizmos.DrawWireSphere(pos, 0.2f);
+        }
+
+
+        //Use to draw single node
+        if (_currentDrawPath == null || _currentDrawPath.Count <= 0) return;
+        foreach (var K in _currentDrawPath)
+        {
+            Gizmos.color = K.Key;
+            var pathList = K.Value;
+            if (pathList == null || pathList.Count < 2) continue;
+
+            for (int i = 0; i < pathList.Count - 1; i++)
+            {
+                Vector2 currentPoint = pathList[i];
+                Vector2 nextPoint = pathList[i + 1];
+
+                Vector3 startPos = new Vector3(currentPoint.x, 0.5f, currentPoint.y);
+                Vector3 endPos = new Vector3(nextPoint.x, 0.5f, nextPoint.y);
+                Gizmos.DrawLine(startPos, endPos);
+            }
+
+        }
+
 
 
 #if UNITY_EDITOR //Using editor to prevent crash or bug when build game

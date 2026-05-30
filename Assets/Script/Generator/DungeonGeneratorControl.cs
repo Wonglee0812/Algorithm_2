@@ -72,8 +72,9 @@ public class DungeonGeneratorControl : MonoBehaviour
             //Transfer position to local index
             Vector2Int localStartNode = new Vector2Int(centerX - DungeonBound.xMin, centerY - DungeonBound.yMin);
             yield return StartCoroutine(VisualDrawing.FloodFill(data, localStartNode,0, 2 , DungeonBound));
-        }    
+        }
 
-
+        //NodeDraw
+        yield return StartCoroutine(PathFinding.nodeDraw(data, DungeonBound, animationTime));
     }
 }

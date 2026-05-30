@@ -56,7 +56,6 @@ public static class VisualDrawing
         {
             if (data.grid[startPoint.x, startPoint.y] == targetValue)
             {
-                Debug.Log("flood");
                 //Take width and height
                 int width = data.grid.GetLength(0);
                 int height = data.grid.GetLength(1);
