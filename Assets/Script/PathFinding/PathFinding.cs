@@ -26,9 +26,9 @@ public static class PathFinding
     #endregion
 
     #region Path Finding
-    public static void GetClosestPosition(Vector3 input)
+    public static Vector2 GetClosestPosition(Vector3 input)
     {
-        Vector2 closetPos;
+        Vector2 closetPos = new Vector2();
         float closetDis = Mathf.Infinity;
 
         foreach(var node in pathNode)
@@ -37,10 +37,10 @@ public static class PathFinding
             {
                 closetPos = node;
                 closetDis = Vector3.Distance(new Vector3(input.x, 0, input.z), new Vector3(node.x, 0, node.y));
-                target = closetPos;
             }
         }
         DebugDrawingBatcher.Instance.DrawSingleNode(target, Color.red);
+        return closetPos;
     }
 
     public static List<Vector2> GetShortestPath(Vector2 start)
