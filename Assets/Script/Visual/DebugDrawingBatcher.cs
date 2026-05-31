@@ -205,7 +205,7 @@ public class DebugDrawingBatcher : MonoBehaviour
             foreach (var kvp in _debugMarchingIDs)
             {
                 // Rebuild Vector3 từ key
-                Vector3 pos = new Vector3(kvp.Key.x + 1f, 0, kvp.Key.z + 1f);
+                Vector3 pos = new Vector3(kvp.Key.x, 0, kvp.Key.z);
                 Handles.Label(pos, kvp.Value.ToString(), style);
             }
         }

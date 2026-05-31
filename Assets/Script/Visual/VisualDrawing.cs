@@ -28,11 +28,11 @@ public static class VisualDrawing
 
                 //Caculate the id for tilemap
                 int id = B_R * 1 + T_R * 2 + T_L * 4 + B_L * 8;
-                Vector3 pivot = new Vector3(x + dungeonBound.xMin, 0, y + dungeonBound.yMin);
-                if (id >= 0 && id < 15)
+                Vector3 pivot = new Vector3(x + dungeonBound.xMin + 1f, 0, y + dungeonBound.yMin + 1f);
+                if (id > 0 && id < 15)
                 {
                     DebugDrawingBatcher.Instance.DrawMarchingText(pivot, id);
-                    //GraphicDraw(pivot, data, id);
+                    GraphicDraw(pivot, data, id);
                 }
 
             }
