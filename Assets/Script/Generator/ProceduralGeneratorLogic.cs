@@ -14,61 +14,62 @@ public static class ProceduralGeneratorLogic
     //Toàn bộ region được xấp sếp theo flow chạy của dự án
     //Xử lý logic để tạo ra các phòng trong dungeon
     #region Space Partitioning(BSP)
+    //Hàm để gọi
     public static IEnumerator BSP(List<RectInt> rooms, int minWidth, int minHeight, int wallThick, DungeonData data, float animationTime)
     {
-        //Setup hàng đợi
-        Queue<RectInt> roomsToCut = new Queue<RectInt>();
-        foreach(var r in rooms) roomsToCut.Enqueue(r);
+        //Take the biggest room
+        RectInt curRoom = rooms[0];
         data.rooms.Clear();
-        //Điều kiện
-        while (roomsToCut.Count > 0)
+
+        //Call recursion
+        yield return BSP_Recursion(curRoom, minWidth, minHeight, wallThick, data, animationTime);
+
+    }
+
+    public static IEnumerator BSP_Recursion(RectInt room, int minWidth, int minHeight, int wallThick, DungeonData data, float animationTime)
+    {
+        if (room.width >= minWidth * 2 || room.height >= minHeight * 2)
         {
-            //Lấy ra
-            RectInt remainer = roomsToCut.Dequeue();
-            if (remainer.width >= minWidth * 2 || remainer.height >= minHeight * 2)
+            RectInt room_1 = new RectInt();
+            RectInt room_2 = new RectInt();
+            if (room.width >= room.height)
             {
-                if (remainer.width >= remainer.height)
+                if (room.width >= minWidth * 2)
                 {
-                    if (remainer.width >= minWidth * 2)
-                    {
-                        //Cắt dọc
-                        var (room_1, room_2) = SplitVertical(minWidth, wallThick, remainer);
-                        roomsToCut.Enqueue(room_1);
-                        roomsToCut.Enqueue(room_2);
-                    }
-                    else
-                    {
-                        //Cắt ngang
-                        var (room_1, room_2) = SplitHorizontal(minHeight, wallThick, remainer);
-                        roomsToCut.Enqueue(room_1);
-                        roomsToCut.Enqueue(room_2);
-                    }    
+                    //Cắt dọc
+                    (room_1, room_2) = SplitVertical(minWidth, wallThick, room);
                 }
                 else
                 {
-                    if (remainer.height >= minHeight * 2)
-                    {
-                        //Cắt ngang
-                        var (room_1, room_2) = SplitHorizontal(minHeight, wallThick, remainer);
-                        roomsToCut.Enqueue(room_1);
-                        roomsToCut.Enqueue(room_2);
-                    }
-                    else
-                    {
-                        //Cắt dọc
-                        var (room_1, room_2) = SplitVertical(minWidth, wallThick, remainer);
-                        roomsToCut.Enqueue(room_1);
-                        roomsToCut.Enqueue(room_2);
-                    }    
-                }    
+                    //Cắt ngang
+                    (room_1, room_2) = SplitHorizontal(minHeight, wallThick, room);
+                }
             }
             else
             {
-                data.rooms.Add(remainer);
-                yield return new WaitForSeconds(animationTime);
+                if (room.height >= minHeight * 2)
+                {
+                     //Cắt ngang
+                     (room_1, room_2) = SplitHorizontal(minHeight, wallThick, room);
+                }
+                else
+                {
+                     //Cắt dọc
+                     (room_1, room_2) = SplitVertical(minWidth, wallThick, room);
+                    
+                }
             }
+
+            yield return BSP_Recursion(room_1, minWidth, minHeight, wallThick, data, animationTime);
+            yield return BSP_Recursion(room_2, minWidth, minHeight, wallThick, data, animationTime);
         }
+        else
+        {
+            data.rooms.Add(room);
+            yield return new WaitForSeconds(animationTime);
+        }    
     }
+
     #endregion
 
     #region Graph

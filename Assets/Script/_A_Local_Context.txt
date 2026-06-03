@@ -1,6 +1,6 @@
 ==================================================
 LOCAL FOLDER CONTEXT: Script
-Generated on: 2026-05-28 04:43:02
+Generated on: 2026-06-03 23:46:30
 ==================================================
 
 
@@ -96,13 +96,40 @@ using UnityEngine;
 public class DungeonData
 {
     public List<RectInt> rooms;
-    public HashSet<RectInt> walls;
+    public List<RectInt> walls;
     public List<RectInt> doors;
     public int[,] grid;
+    public List<GameObject> visualData;
     public Graph<RectInt> graph;
 }
 
 // [FILE_END]: DungeonData.cs
+// ==========================================
+
+
+// [FILE_START]: GameSetUp.cs
+// PATH: Extra\GameSetUp.cs
+// ------------------------------------------
+
+using UnityEngine;
+
+public class GameSetUp : MonoBehaviour
+{
+    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    void Start()
+    {
+        
+    }
+
+    // Update is called once per frame
+    void Update()
+    {
+        
+    }
+}
+
+
+// [FILE_END]: GameSetUp.cs
 // ==========================================
 
 
@@ -242,6 +269,7 @@ public class DungeonGeneratorControl : MonoBehaviour
     [SerializeField] private RectInt DungeonBound;
     [SerializeField] private float animationTime;
     [SerializeField] private float percentageRoomToCutoff;
+    [SerializeField] private bool isGrid, isMarching, isFloodfill;
     [Space]
     [Tooltip("Setting the room properties")]
     [SerializeField] private int roomsMinWidth, roomsMinHeight, wallThick;
@@ -254,14 +282,17 @@ public class DungeonGeneratorControl : MonoBehaviour
     {
         //Setup
         data.rooms = new List<RectInt>();
-        data.walls = new HashSet<RectInt>();
+        data.walls = new List<RectInt>();
         data.doors = new List<RectInt>();
         data.graph = new Graph<RectInt>();
+        data.visualData = new List<GameObject>(DungeonPrefabs);
         DebugDrawingBatcher.Instance.ClearBatcher();
         //DrawOutline
         data.rooms.Add(DungeonBound);
         DebugDrawingBatcher.Instance.DrawDebugRect(Color.yellow, data.rooms);
         DebugDrawingBatcher.Instance.DrawDebugRect(Color.cyan, data.doors);
+        DebugDrawingBatcher.Instance.DrawDebugGraph(Color.blue, data.graph);
+        //DebugDrawingBatcher.Instance.DrawDebugRect(Color.blue, data.walls);
         //Generator
         StartCoroutine(Generator());
     }
@@ -272,78 +303,40 @@ public class DungeonGeneratorControl : MonoBehaviour
         yield return StartCoroutine(ProceduralGeneratorLogic.BSP(data.rooms, roomsMinWidth, roomsMinHeight, wallThick, data, animationTime));
 
         //Setup and crete the graph by the rooms data first
-        ProceduralGeneratorLogic.GraphCreate(data);
+        yield return StartCoroutine(ProceduralGeneratorLogic.GraphCreate(data, animationTime));
 
         //Spliting the door and use these door to continue update the graph
-        ProceduralGeneratorLogic.DoorSpliting(data);
-
-        //Draw the graph
-        {//Take the graph data, transfer to Point/Position/Center and Line/Neighbor/Edges
-            List<Vector3> point = new List<Vector3>();
-            List<(Vector3, Vector3)> line = new List<(Vector3, Vector3)>();
-            foreach (var p in data.graph.GetGraph())
-            {
-                point.Add(new Vector3(p.center.x, 0, p.center.y));
-                DebugDrawingBatcher.Instance.DrawDebugGraph(Color.blue, point, line);
-                yield return new WaitForSeconds(animationTime);
-            }
-            foreach (var l in data.graph.GetEdges())
-            {
-                Vector3 p1 = new Vector3(l.Item1.center.x, 0, l.Item1.center.y);
-                Vector3 p2 = new Vector3(l.Item2.center.x, 0, l.Item2.center.y);
-                line.Add((p1, p2));
-                DebugDrawingBatcher.Instance.DrawDebugGraph(Color.blue, point, line);
-                yield return new WaitForSeconds(animationTime);
-            }
-        }
+        yield return StartCoroutine(ProceduralGeneratorLogic.DoornWallSpliting(data ,animationTime));
 
         //Cut off % smallest room
-        ProceduralGeneratorLogic.CutOffTheRoom(data, percentageRoomToCutoff);
-
-        //Draw the graph
-        {//Take the graph data, transfer to Point/Position/Center and Line/Neighbor/Edges
-            List<Vector3> point = new List<Vector3>();
-            List<(Vector3, Vector3)> line = new List<(Vector3, Vector3)>();
-            foreach (var p in data.graph.GetGraph())
-            {
-                point.Add(new Vector3(p.center.x, 0, p.center.y));
-                DebugDrawingBatcher.Instance.DrawDebugGraph(Color.blue, point, line);
-                yield return new WaitForSeconds(animationTime);
-            }
-            foreach (var l in data.graph.GetEdges())
-            {
-                Vector3 p1 = new Vector3(l.Item1.center.x, 0, l.Item1.center.y);
-                Vector3 p2 = new Vector3(l.Item2.center.x, 0, l.Item2.center.y);
-                line.Add((p1, p2));
-                DebugDrawingBatcher.Instance.DrawDebugGraph(Color.blue, point, line);
-                yield return new WaitForSeconds(animationTime);
-            }
-        }
+        yield return StartCoroutine(ProceduralGeneratorLogic.CutOffTheRoom(data, percentageRoomToCutoff, animationTime));
 
         //Cut off the door, spanning tree
-        ProceduralGeneratorLogic.CutOffTheDoor(data);
+        yield return StartCoroutine(ProceduralGeneratorLogic.CutOffTheDoor(data, animationTime));
 
-        //Draw the graph
-        {//Take the graph data, transfer to Point/Position/Center and Line/Neighbor/Edges
-            List<Vector3> point = new List<Vector3>();
-            List<(Vector3, Vector3)> line = new List<(Vector3, Vector3)>();
-            foreach (var p in data.graph.GetGraph())
-            {
-                point.Add(new Vector3(p.center.x, 0, p.center.y));
-                DebugDrawingBatcher.Instance.DrawDebugGraph(Color.blue, point, line);
-                yield return new WaitForSeconds(animationTime);
-            }
-            foreach (var l in data.graph.GetEdges())
-            {
-                Vector3 p1 = new Vector3(l.Item1.center.x, 0, l.Item1.center.y);
-                Vector3 p2 = new Vector3(l.Item2.center.x, 0, l.Item2.center.y);
-                line.Add((p1, p2));
-                DebugDrawingBatcher.Instance.DrawDebugGraph(Color.blue, point, line);
-                yield return new WaitForSeconds(animationTime);
-            }
+        //Create a grid for visual draw
+        ProceduralGeneratorLogic.GridCreate(data, DungeonBound);
+        if(isGrid)
+        DebugDrawingBatcher.Instance.DrawGrid(data.grid, DungeonBound);
+
+        //Fill wall by marching square
+        if (isMarching)
+        yield return StartCoroutine(VisualDrawing.MarchingSquare(data, DungeonBound, animationTime));
+
+        //Flood fill
+        if (isFloodfill)
+        {
+            int centerX = data.rooms[0].xMin + (data.rooms[0].width / 2);
+            int centerY = data.rooms[0].yMin + (data.rooms[0].height / 2);
+
+            //Transfer position to local index
+            Vector2Int localStartNode = new Vector2Int(centerX - DungeonBound.xMin, centerY - DungeonBound.yMin);
+            yield return StartCoroutine(VisualDrawing.FloodFill(data, localStartNode,0, 2 , DungeonBound));
         }
 
-    }    
+        //NodeDraw
+        yield return StartCoroutine(PathFinding.nodeDraw(data, DungeonBound, animationTime));
+    }
 }
 
 
@@ -433,12 +426,13 @@ public static class ProceduralGeneratorLogic
     /// Create a whole graph to use
     /// </summary>
     /// <param name="data"></param>
-    public static void GraphCreate(DungeonData data)
+    public static IEnumerator GraphCreate(DungeonData data, float animationTime)
     {
-        data.graph = new Graph<RectInt>();
+        data.graph.RemoveGraph();
         for(int i = 0; i < data.rooms.Count; i++)
         {
             data.graph.AddNode(data.rooms[i]);
+            yield return new WaitForSeconds(animationTime);
         }
     }
 
@@ -491,8 +485,6 @@ public static class ProceduralGeneratorLogic
         }    
         return visited.Count == allNodes.Count;
     }
-    #endregion
-
     /// <summary>
     /// The function use to find the shortest path connecting to all rooms in the dungeon, keeping the number of door the fewest
     /// </summary>
@@ -502,6 +494,7 @@ public static class ProceduralGeneratorLogic
     {
         //Using BFS to find the shorest way, logic is stay at a room, find the first neighbor is door, then use this door to find the second rooms and check in visited, the difference between it and causual BFS is process that will longer
         List<RectInt> doorToRemove = new List<RectInt>();
+        List<RectInt> doorToKeep = new List<RectInt>();
         RectInt startRoom = data.rooms[0];
 
         Queue<RectInt> q = new Queue<RectInt>();
@@ -512,11 +505,11 @@ public static class ProceduralGeneratorLogic
         while (q.Count > 0)
         {
             RectInt cur = q.Dequeue();
-            foreach(var door in data.graph.GetNeighbors(cur))
+            foreach (var door in data.graph.GetNeighbors(cur))
             {
                 var neiRoom = data.graph.GetNeighbors(door);
                 //Check next room
-                foreach(var r in neiRoom)
+                foreach (var r in neiRoom)
                 {
                     //Ignore room stayed
                     if (r == cur) continue;
@@ -524,25 +517,85 @@ public static class ProceduralGeneratorLogic
                     if (!visited.Contains(r))
                     {
                         //if the next room !visited
+                        doorToKeep.Add(door);
                         visited.Add(r);
                         q.Enqueue(r);
                     }
-                    else
-                    {
-                        //if the next room visited, loop the cycle
-                        //Add it into remove list
-                        if(!doorToRemove.Contains(door))
-                        {
-                            doorToRemove.Add(door);
-                        }    
-                    }
-                }    
-            }    
-        }    
+                }
+            }
+        }
+        foreach (var d in data.doors)
+        {
+            if (!doorToKeep.Contains(d))
+            {
+                doorToRemove.Add(d);
+            }
+        }
         return doorToRemove;
     }
+    #endregion
 
     #region Grid
+    /// <summary>
+    /// This function use to carve a grid from dungeon data, with value 1 is wall and 0 is nothing
+    /// </summary>
+    /// <param name="data"></param>
+    /// <param name="dungeonBound"></param>
+    public static void GridCreate(DungeonData data, RectInt dungeonBound)
+    {
+        //setup the grid by the dungeon size
+        data.grid = new int[dungeonBound.width, dungeonBound.height];
+
+        //Fill all the grid with 1
+        for(int x = 0; x < data.grid.GetLength(0); x++)
+            for(int y = 0; y < data.grid.GetLength(1); y++)
+            {
+                data.grid[x, y] = 1;
+            }
+
+        //Carve the floor on the grid with 0
+        foreach (var r in data.rooms)
+        {
+            for (int x = r.xMin; x <= r.xMax - 1; x++)
+                for (int y = r.yMin; y <= r.yMax - 1; y++)
+                {
+                    //Coordinate Normalization 
+                    data.grid[x - dungeonBound.xMin, y - dungeonBound.yMin] = 0;
+                }
+        }
+
+        foreach (var w in data.walls)
+        {
+            for (int x = w.xMin; x <= w.xMax - 1; x++)
+                for (int y = w.yMin; y <= w.yMax - 1; y++)
+                {
+                    //Coordinate Normalization 
+                    data.grid[x - dungeonBound.xMin, y - dungeonBound.yMin] = 1;
+                }
+        }
+
+
+        for (int x = 0; x < data.grid.GetLength(0) - 1; x++)
+        {
+            data.grid[x, 0] = 1; // Cạnh dưới
+            data.grid[x, data.grid.GetLength(1) - 1] = 1; // Cạnh trên
+        }
+        for (int y = 0; y < data.grid.GetLength(1) - 1; y++)
+        {
+            data.grid[0, y] = 1; // Cạnh trái
+            data.grid[data.grid.GetLength(0) - 1, y] = 1; // Cạnh phải
+        }
+
+        //Carve the door on thẻ grid into 0, the cells of door become to floor
+        foreach (var d in data.doors)
+        {
+            for (int x = d.xMin; x < d.xMax; x++)
+                for (int y = d.yMin; y < d.yMax; y++)
+                {
+                    data.grid[x - dungeonBound.xMin, y - dungeonBound.yMin] = 0;
+                }
+        }
+    }
     #endregion
 
     #region Path Finding
@@ -585,10 +638,10 @@ public static class ProceduralGeneratorLogic
     }
 
     /// <summary>
-    /// Use to spliting doors and use these data to update the graph.
+    /// Use to spliting doors, wall and use these data to update the graph.
     /// </summary>
     /// <param name="data"></param>
-    public static void DoorSpliting(DungeonData data)
+    public static IEnumerator DoornWallSpliting(DungeonData data,float animationTime)
     {
         data.doors.Clear();
         for (int i = 0; i < data.rooms.Count; i++)
@@ -600,6 +653,8 @@ public static class ProceduralGeneratorLogic
                 if (AlgorithmsUtils.Intersects(r, nei) && r != nei)
                 {
                     RectInt overLap = AlgorithmsUtils.Intersect(r, nei);
+                    RectInt wall = new RectInt(overLap.xMin, overLap.yMin, overLap.width, overLap.height);
+                    data.walls.Add(overLap);
                     if (overLap.size.x > 3 || overLap.size.y > 3)
                     {
                         //Add door to the data
@@ -612,7 +667,7 @@ public static class ProceduralGeneratorLogic
                         //Connect the edge from 2 room tight to this door
                         data.graph.AddEdge(r, door);
                         data.graph.AddEdge(nei, door);
-                        //yield return null;
+                        yield return new WaitForSeconds(animationTime);
 
                     }
                 }
@@ -624,66 +679,78 @@ public static class ProceduralGeneratorLogic
     /// <summary>
     /// Use to cut off the smallest room and check by BFS method to ensure that the dungeon is fully access 
     /// </summary>
-    public static void CutOffTheRoom(DungeonData data, float percen)
+    public static IEnumerator CutOffTheRoom(DungeonData data, float percen, float animaionTime)
     {
-        if (data.rooms.Count < 5) return;
-            //Sort the room from smallest to largest
-            data.rooms.Sort((a, b) => (a.width * a.height).CompareTo(b.width * b.height));
-            int numToRemove = Mathf.CeilToInt(data.rooms.Count * (percen < 1 ? percen : 0.9f));
-        for (int i = 0; i < numToRemove; i++)
-        {
-            //Cannot use RemoveRoom function becasue if use it, when the BFS check return false and have to restore the data, the neighbor data will not exist to use
-            //Check and take accurate the room to delete
-            RectInt roomToRemove = data.rooms[i];
-            //Find doors connecting to this room
-            List<RectInt> connectedDoor = data.graph.GetNeighbors(roomToRemove);
+        if (data.rooms.Count < 5)
+            yield return null;
 
+        //Sort the room from smallest to largest
+        List<RectInt> sortedRooms = new List<RectInt>(data.rooms);
+
+        sortedRooms.Sort((a, b) => (a.width * a.height).CompareTo(b.width * b.height));
+        int numToRemove = Mathf.CeilToInt(data.rooms.Count * (percen < 1 ? percen : 0.9f));
+        int removeCounted = 0;
+
+        foreach (RectInt roomToRemove in sortedRooms)
+        {
+            if (removeCounted >= numToRemove) break;
+            //Cannot use RemoveRoom function becasue if use it, when the BFS check return false and have to restore the data, the neighbor data will not exist to use
+            //Find doors connecting to this room
+            List<RectInt> connectedDoor = new List<RectInt>(data.graph.GetNeighbors(roomToRemove));
             //Remove on the graph to check
             data.graph.RemoveNode(roomToRemove);
             //BFS check
-            if(GraphBFS(data))
+            if (GraphBFS(data))
             {
                 //Safe, continue to remove
                 data.graph.AddNode(roomToRemove);
+                foreach (var d in connectedDoor) data.graph.AddEdge(roomToRemove, d);
+
                 RemoveRoom(roomToRemove, data);
+                yield return new WaitForSeconds(animaionTime);
+
                 //Other way
                 {
                     //data.rooms.RemoveAt(i);
                     //RemoveRoom(roomToRemove, data);
                     //foreach (var d in connectedDoor)
                     //{
-                    //    data.graph.RemoveNode(d);
-                    //    data.doors.Remove(d);
+                    //    if (data.graph.GetNeighbors(d).Count < 2)
+                    //    {
+                    //        data.doors.Remove(d);
+                    //        data.graph.RemoveNode(d);
+                    //    }
                     //}
                 }
 
                 //Remove one so the number to remove have to remove one
-                numToRemove--;
-            }   
+                removeCounted++;
+            }
             else
             {
                 //Dungeon doesn't fully access, return
                 data.graph.AddNode(roomToRemove);
-                foreach(var d in connectedDoor)
+                foreach (var d in connectedDoor)
                 {
                     data.graph.AddEdge(roomToRemove, d);
-                }    
+                }
 
-            }    
-        }    
-
+            }
+        }  
     }
 
     /// <summary>
     /// The function use to cut off the door and keep the dungeon's door is fewest but the dungeon still completely access.
     /// </summary>
     /// <param name="data"></param>
-    public static void CutOffTheDoor(DungeonData data)
+    public static IEnumerator CutOffTheDoor(DungeonData data, float animationTime)
     {
         foreach(var d in BFSSpanningTree(data))
         {
             RemoveDoor(d, data);
-        }    
+            yield return new WaitForSeconds(animationTime);
+
+        }
     }
 
     /// <summary>
@@ -696,7 +763,7 @@ public static class ProceduralGeneratorLogic
         //This function is complexity than door removing because when delete the door, we don't have to delete the room but the room is constrary
         if (data.rooms.Contains(room))
         {
-            List<RectInt> neiDoor = data.graph.GetNeighbors(room);
+            List<RectInt> neiDoor = new List<RectInt>(data.graph.GetNeighbors(room));//Modify to solve Spanning tree bug
             foreach(var door in neiDoor)
             {
                 RemoveDoor(door, data);
@@ -860,22 +927,194 @@ public static class ProceduralGeneratorLogic
 // ==========================================
 
 
+// [FILE_START]: CameraController.cs
+// PATH: PathFinding\CameraController.cs
+// ------------------------------------------
+
+﻿using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class CameraController : MonoBehaviour
+{
+    [SerializeField] Transform player;
+    void Start()
+    {
+        
+    }
+    void Update()
+    {
+        onCLick();
+    }
+
+    public void onCLick()
+    {
+        if (Input.GetMouseButtonDown(0))
+        {
+            Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+            RaycastHit hit;
+            if (Physics.Raycast(ray, out hit, Mathf.Infinity))
+            {
+                // 1. Tìm vị trí node chuột và gán vào ĐÍCH ĐẾN
+                // 1. Find mouse node position and assign to DESTINATION
+                PathFinding.target = PathFinding.GetClosestPosition(hit.point);
+
+                // 2. Tìm vị trí node Player và lưu thành XUẤT PHÁT
+                // 2. Find Player node position and save as START
+                Vector2 startNode = PathFinding.GetClosestPosition(player.position);
+
+                // 3. Chạy thuật toán tìm đường
+                // 3. Run pathfinding algorithm
+                List<Vector2> path = PathFinding.GetShortestPath(startNode);
+
+                // 4. Vẽ đường đi
+                // 4. Draw the path
+                DebugDrawingBatcher.Instance.DrawPath(path, Color.red);
+            }
+        }
+    }
+}
+
+
+// [FILE_END]: CameraController.cs
+// ==========================================
+
+
+// [FILE_START]: PathFinding.cs
+// PATH: PathFinding\PathFinding.cs
+// ------------------------------------------
+
+﻿using System.Collections.Generic;
+using System.Collections;
+    using UnityEngine;
+using UnityEditor.TerrainTools;
+
+public static class PathFinding
+{
+
+    #region Data Setup
+    public static HashSet<Vector2> pathNode = new HashSet<Vector2>();
+    public static Vector2 target;
+    public static IEnumerator nodeDraw(DungeonData data, RectInt dungeonBound, float animtaionTime)
+    {
+        DebugDrawingBatcher.Instance.DrawNode(pathNode, Color.cyan);
+        for (int x = 0; x < data.grid.GetLength(0); x++)
+            for(int y = 0; y < data.grid.GetLength(1); y++)
+            {
+                if (data.grid[x,y] == 2)
+                {
+                    Vector2 node = new Vector2(x + dungeonBound.xMin + 0.5f, y + dungeonBound.yMin + 0.5f);
+                    pathNode.Add(node);
+                    yield return new WaitForSeconds(animtaionTime);
+                }
+            }    
+    }
+    #endregion
+
+    #region Path Finding
+    public static Vector2 GetClosestPosition(Vector3 input)
+    {
+        Vector2 closetPos = new Vector2();
+        float closetDis = Mathf.Infinity;
+
+        foreach(var node in pathNode)
+        {
+            if(Vector3.Distance(new Vector3(input.x, 0, input.z), new Vector3(node.x, 0, node.y)) < closetDis)
+            {
+                closetPos = node;
+                closetDis = Vector3.Distance(new Vector3(input.x, 0, input.z), new Vector3(node.x, 0, node.y));
+            }
+        }
+        DebugDrawingBatcher.Instance.DrawSingleNode(target, Color.red);
+        return closetPos;
+    }
+
+    public static List<Vector2> GetShortestPath(Vector2 start)
+    {
+        //Setup
+        Dictionary<Vector2, Vector2> cameFrom = new Dictionary<Vector2, Vector2>();
+        Queue<Vector2> q = new Queue<Vector2>();
+        List<Vector2> path = new List<Vector2>();
+        Vector2 end;
+        end = target;
+        //Neighbor direction
+        Vector2Int[] directions = new Vector2Int[] 
+        { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+        q.Enqueue(start);
+        cameFrom[start] = start;
+        while (q.Count > 0)
+        {
+            //If achieve endPoint, create path
+            Vector2 cur = q.Dequeue();
+            if(cur == end)
+            {
+                path = ConstructPath(cameFrom, start, end);
+                break;
+            }
+            foreach (var dir in directions)
+            {
+                //Take Neighbor
+                Vector2 nei = cur + dir;
+                //Check neighbor
+                if(!cameFrom.ContainsKey(nei) && pathNode.Contains(nei))
+                {
+                    cameFrom[nei] = cur;
+                    q.Enqueue(nei);
+                }
+
+            }
+        }
+        return path;
+
+    }
+
+    public static List<Vector2> ConstructPath(Dictionary<Vector2, Vector2> cameFrom, Vector2 start, Vector2 end)
+    {
+        List<Vector2> path = new List<Vector2>();
+        Vector2 current = end;
+        while (current != start)
+        {
+            path.Add(current);
+            current = cameFrom[current];
+        }
+
+        path.Add(start);
+        //Đường bị ngược nên đổi chiều
+        path.Reverse();
+        return path;
+    }
+    #endregion
+}
+
+
+// [FILE_END]: PathFinding.cs
+// ==========================================
+
+
 // [FILE_START]: DebugDrawingBatcher.cs
 // PATH: Visual\DebugDrawingBatcher.cs
 // ------------------------------------------
 
 ﻿using System.Collections.Generic;
 using UnityEngine;
+using UnityEditor.Experimental.GraphView;
 
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 public class DebugDrawingBatcher : MonoBehaviour
 {
     //Singleton
     public static DebugDrawingBatcher Instance { get; private set; }
     //Drawing lits
     private Dictionary<Color, List<RectInt>> _currentDrawRect = new Dictionary<Color, List<RectInt>>();
-    private Dictionary<Color, List<Vector3>> _currentDrawGraph = new Dictionary<Color, List<Vector3>>();
-    private Dictionary<Color, List<(Vector3, Vector3)>> _currentDrawGraphLine = new Dictionary<Color, List<(Vector3, Vector3)>>();
-
+    private Dictionary<Color, Graph<RectInt>> _currentDrawGraph = new Dictionary<Color, Graph<RectInt>>();
+    private Dictionary<Color, HashSet<Vector2>> _currentDrawNode = new Dictionary<Color, HashSet<Vector2>>();
+    private Dictionary<Color, Vector2> _currentDrawSingleNode = new Dictionary<Color, Vector2>();
+    private Dictionary<Color, List<Vector2>> _currentDrawPath = new Dictionary<Color, List<Vector2>>();
+    private Dictionary<Vector3, int> _debugMarchingIDs = new Dictionary<Vector3, int>();
+    private int[,] _gridReference;
+    private RectInt _gridBoundReference;
 
     private void Awake()
     {
@@ -904,12 +1143,53 @@ public class DebugDrawingBatcher : MonoBehaviour
     /// <param name="color"></param>
     /// <param name="drawCall"></param>
     /// <param name="line"></param>
-    public void DrawDebugGraph(Color color, List<Vector3> drawCall, List<(Vector3, Vector3)> line)
+    public void DrawDebugGraph(Color color, Graph<RectInt> drawcall)
     {
-        _currentDrawGraph[color] = drawCall;
-        _currentDrawGraphLine[color] = line;
-        Debug.Log("Cập nhật graph");
+        _currentDrawGraph[color] = drawcall;
     }
+    /// <summary>
+    /// Dùng để vẽ debug marching square
+    /// </summary>
+    /// <param name="position"></param>
+    /// <param name="id"></param>
+    public void DrawMarchingText(Vector3 position, int id)
+    {
+        _debugMarchingIDs[position] = id;
+    }
+    /// <summary>
+    /// Dùng để vẽ debug grid
+    /// </summary>
+    /// <param name="position"></param>
+    /// <param name="value"></param>
+    public void DrawGrid(int[,] grid, RectInt bound)
+    {
+        _gridReference = grid;
+        _gridBoundReference = bound;
+    }
+    /// <summary>
+    /// Dùng để vẽ List node
+    /// </summary>
+    /// <param name="node"></param>
+    /// <param name="color"></param>
+    public void DrawNode(HashSet<Vector2> node, Color color)
+    {
+        _currentDrawNode[color] = node;
+    }    
+    /// <summary>
+    /// Dùng để vẽ single node
+    /// </summary>
+    /// <param name="node"></param>
+    /// <param name="color"></param>
+    public void DrawSingleNode(Vector2 node, Color color)
+    {
+        _currentDrawSingleNode[color] = node;
+    }
+    public void DrawPath(List<Vector2> path, Color color)
+    {
+        _currentDrawPath[color] = path;
+    }
+
+
     /// <summary>
     /// Xóa toàn bộ batcher hiện tại
     /// </summary>
@@ -917,10 +1197,13 @@ public class DebugDrawingBatcher : MonoBehaviour
     {
         _currentDrawRect.Clear();
         _currentDrawGraph.Clear();
+        _debugMarchingIDs.Clear();
+        _gridReference = null;
     }    
 
     private void OnDrawGizmos()
     {
+        //Use to draw a box such as room and door.
         if(_currentDrawRect == null || _currentDrawRect.Count <= 0) return;
         foreach(var K in _currentDrawRect)
         {
@@ -933,25 +1216,117 @@ public class DebugDrawingBatcher : MonoBehaviour
             }    
         }
 
-        if (_currentDrawGraph == null || _currentDrawGraphLine == null || _currentDrawGraph.Count <= 0 || _currentDrawGraphLine.Count <= 0) return;
-            Debug.Log("Vẽ");
+        //Use to draw graph node and edge
+        if (_currentDrawGraph == null || _currentDrawGraph.Count <= 0) return;
+        foreach (var K in _currentDrawGraph)
+        {
+            Gizmos.color = K.Key;
+            var graph = K.Value;
 
-            foreach (var K in _currentDrawGraph)
+            if(graph == null) continue;
+
+            foreach(var node in graph.GetGraph())
             {
-                Gizmos.color = K.Key;
-                foreach (var point in K.Value)
+                Vector3 pos = new Vector3(node.xMin + (node.width / 2f), 0, node.yMin + (node.height / 2f));
+                Gizmos.DrawWireSphere(pos, 1);
+
+            } 
+            
+            foreach(var edge in graph.GetEdges())
+            {
+                Vector3 p1 = new Vector3(edge.Item1.center.x, 0, edge.Item1.center.y);
+                Vector3 p2 = new Vector3(edge.Item2.center.x, 0, edge.Item2.center.y);
+                Gizmos.DrawLine(p1, p2);
+            }    
+        }
+
+        //Use to draw node
+        if (_currentDrawNode == null || _currentDrawNode.Count <= 0) return;
+        foreach (var K in _currentDrawNode)
+        {
+            Gizmos.color = K.Key;
+            var node = K.Value;
+            if (node == null) continue;
+            foreach(var n in node)
+            {
+                Vector3 pos = new Vector3(n.x, 0.5f,n.y);
+                Gizmos.DrawWireSphere(pos, 0.2f);
+            }    
+        }
+
+        //Use to draw single node
+        if (_currentDrawSingleNode == null || _currentDrawSingleNode.Count <= 0) return;
+        foreach (var K in _currentDrawSingleNode)
+        {
+            Gizmos.color = K.Key;
+            var node = K.Value;
+            if (node == null) continue;
+                Vector3 pos = new Vector3(node.x, 0.5f, node.y);
+                Gizmos.DrawWireSphere(pos, 0.2f);
+        }
+
+
+        //Use to draw single node
+        if (_currentDrawPath == null || _currentDrawPath.Count <= 0) return;
+        foreach (var K in _currentDrawPath)
+        {
+            Gizmos.color = K.Key;
+            var pathList = K.Value;
+            if (pathList == null || pathList.Count < 2) continue;
+
+            for (int i = 0; i < pathList.Count - 1; i++)
+            {
+                Vector2 currentPoint = pathList[i];
+                Vector2 nextPoint = pathList[i + 1];
+
+                Vector3 startPos = new Vector3(currentPoint.x, 0.5f, currentPoint.y);
+                Vector3 endPos = new Vector3(nextPoint.x, 0.5f, nextPoint.y);
+                Gizmos.DrawLine(startPos, endPos);
+            }
+
+        }
+
+
+
+#if UNITY_EDITOR //Using editor to prevent crash or bug when build game
+        //Use to draw grid and marching square
+        if (_debugMarchingIDs != null && _debugMarchingIDs.Count > 0)
+        {
+            //Customize text color and size
+            GUIStyle style = new GUIStyle();
+            style.normal.textColor = Color.black;
+            style.fontSize = 11;
+            style.fontStyle = FontStyle.Bold;
+            style.alignment = TextAnchor.MiddleCenter; //Center the text
+
+            foreach (var kvp in _debugMarchingIDs)
+            {
+                // Rebuild Vector3 từ key
+                Vector3 pos = new Vector3(kvp.Key.x, 0, kvp.Key.z);
+                Handles.Label(pos, kvp.Value.ToString(), style);
+            }
+        }
+
+        if (_gridReference != null)
+        {
+            GUIStyle style = new GUIStyle();
+            style.normal.textColor = Color.black;
+            style.fontSize = 11;
+            style.fontStyle = FontStyle.Bold;
+            style.alignment = TextAnchor.MiddleCenter;
+
+            // Tự động quét mảng grid gốc mỗi frame / Automatically scan the raw grid array every frame
+            for (int x = 0; x < _gridReference.GetLength(0); x++)
+            {
+                for (int y = 0; y < _gridReference.GetLength(1); y++)
                 {
-                    Gizmos.DrawWireSphere(point, 1);
+                    int value = _gridReference[x, y];
+                    Vector3 pos = new Vector3(x + _gridBoundReference.xMin + 0.5f, 0, y + _gridBoundReference.yMin + 0.5f);
+                    UnityEditor.Handles.Label(pos, value.ToString(), style);
                 }
             }
-            foreach (var K in _currentDrawGraphLine)
-            {
-                Gizmos.color = K.Key;
-                foreach (var line in K.Value)
-                {
-                    Gizmos.DrawLine(line.Item1, line.Item2);
-                }
-            }
+        }
+#endif
     }
 }
 
@@ -963,12 +1338,131 @@ public class DebugDrawingBatcher : MonoBehaviour
 // PATH: Visual\VisualDrawing.cs
 // ------------------------------------------
 
+﻿using System.Collections;
+using System.Collections.Generic;
+using System.Runtime.ConstrainedExecution;
+using System.Threading;
+using Unity.VisualScripting;
 using UnityEngine;
 
 public static class VisualDrawing
 {
-    //MarchinSquareLogic
+    #region Marching Square
+    /// <summary>
+    /// Marching Square logic use to fill all the wall in dungeon
+    /// </summary>
+    /// <param name="data"></param>
+    /// <param name="animationTime"></param>
+    /// <returns></returns>
+    public static IEnumerator MarchingSquare(DungeonData data, RectInt dungeonBound, float animationTime)
+    {
+        for (int x = 0; x < data.grid.GetLength(0) - 1; x++)
+        {
+            for (int y = 0; y < data.grid.GetLength(1) - 1; y++)
+            {
+                //Get 4 point to caculate the id for tilemap, with pivot is a left corner of cell and a distance is 1 unit.
+                int B_L = data.grid[x, y];
+                int B_R = data.grid[x + 1, y];
+                int T_L = data.grid[x, y + 1];
+                int T_R = data.grid[x + 1, y + 1];
+
+                //Caculate the id for tilemap
+                int id = B_R * 1 + T_R * 2 + T_L * 4 + B_L * 8;
+                Vector3 pivot = new Vector3(x + dungeonBound.xMin + 1f, 0, y + dungeonBound.yMin + 1f);
+                if (id > 0 && id < 15)
+                {
+                    DebugDrawingBatcher.Instance.DrawMarchingText(pivot, id);
+                    GraphicDraw(pivot, data, id);
+                }
+
+            }
+            yield return new WaitForSeconds(animationTime);
+
+        }
+    }
+    #endregion
+
+    #region Flood Fill
+    /// <summary>
+    /// Flood fill logic use to fill all floor in dungeon
+    /// </summary>
+    /// <param name="data"></param>
+    /// <param name="startPoint"></param>
+    /// <param name="targetValue">Value on the grid that would be replace</param>
+    /// <param name="replacementValue">Value to replace</param>
+    public static IEnumerator FloodFill(DungeonData data, Vector2Int startPoint, int targetValue, int replacementValue, RectInt dungeonBound)
+    {
+        if (targetValue != replacementValue)
+        {
+            if (data.grid[startPoint.x, startPoint.y] == targetValue)
+            {
+                //Take width and height
+                int width = data.grid.GetLength(0);
+                int height = data.grid.GetLength(1);
+
+                Queue<Vector2Int> q = new Queue<Vector2Int>();
+                //4 direction to find neighbor
+                Vector2Int[] directions = new Vector2Int[]
+                {
+                    Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right
+                };
+                q.Enqueue(startPoint);
+                data.grid[startPoint.x, startPoint.y] = replacementValue;
+
+                Vector3 center = new Vector3(startPoint.x - dungeonBound.xMin + 0.5f, 0, startPoint.y - dungeonBound.yMin + 0.5f);
+                GraphicDraw(center, data, 0);
+                //Frame combine
+                int iterations = 0;
+                while (q.Count > 0)
+                {
+                    Vector2Int cur = q.Dequeue();
+                    iterations++;
+                    if (iterations % 5 == 0) yield return null;
+                    //Fill current cells
+                    foreach (Vector2Int dir in directions)
+                    {
+                        //Take neighbor
+                        Vector2Int nei = cur + dir;
+                        //Safe check
+                        if (nei.x >= 0 && nei.x < width && nei.y >= 0 && nei.y < height)
+                        {
+                            //Check neighbor
+                            if (data.grid[nei.x, nei.y] == targetValue)
+                            {
+                                data.grid[nei.x, nei.y] = replacementValue;
+                                Vector3 cen = new Vector3(nei.x - dungeonBound.xMin + 0.5f, 0, nei.y - dungeonBound.yMin + 0.5f);
+                                GraphicDraw(cen, data, 0);
+                                q.Enqueue(nei);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    #endregion
+
+    #region Function
+    /// <summary>
+    /// Graphic draw
+    /// </summary>
+    /// <param name="center"></param>
+    /// <param name="data"></param>
+    /// <param name="id"></param>
+    public static void GraphicDraw(Vector3 center, DungeonData data, int id)
+    {
+        if (data.visualData != null && id < data.visualData.Count && data.visualData[id] != null)
+        {
+            GameObject.Instantiate(data.visualData[id], center, Quaternion.identity);
+        }
+        else
+        {
+            Debug.LogWarning($"Thiếu Asset cho ID: {id} / Missing Asset for ID: {id}");
+        }
+    }
 }
+
+    #endregion
 
 
 // [FILE_END]: VisualDrawing.cs
