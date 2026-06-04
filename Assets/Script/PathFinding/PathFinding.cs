@@ -1,68 +1,62 @@
 ﻿using System.Collections.Generic;
 using System.Collections;
-    using UnityEngine;
+using UnityEngine;
 using UnityEditor.TerrainTools;
 
 public static class PathFinding
 {
-
-    #region Data Setup
-    public static HashSet<Vector2> pathNode = new HashSet<Vector2>();
-    public static Vector2 target;
-    public static IEnumerator nodeDraw(DungeonData data, RectInt dungeonBound, float animtaionTime)
-    {
-        DebugDrawingBatcher.Instance.DrawNode(pathNode, Color.cyan);
-        for (int x = 0; x < data.grid.GetLength(0); x++)
-            for(int y = 0; y < data.grid.GetLength(1); y++)
-            {
-                if (data.grid[x,y] == 2)
-                {
-                    Vector2 node = new Vector2(x + dungeonBound.xMin + 0.5f, y + dungeonBound.yMin + 0.5f);
-                    pathNode.Add(node);
-                    yield return new WaitForSeconds(animtaionTime);
-                }
-            }    
-    }
-    #endregion
-
     #region Path Finding
-    public static Vector2 GetClosestPosition(Vector3 input)
+    /// <summary>
+    /// This function is used to find the point closest to the input position.
+    /// </summary>
+    /// <param name="startPos">Input point</param>
+    /// <param name="dungeonPathNode">List of pathNodes in dungeon data</param>
+    /// <returns></returns>
+    public static Vector2 GetClosestPosition(Vector3 startPos, HashSet<Vector2> dungeonPathNode)
     {
         Vector2 closetPos = new Vector2();
         float closetDis = Mathf.Infinity;
 
-        foreach(var node in pathNode)
+        foreach(var node in dungeonPathNode)
         {
-            if(Vector3.Distance(new Vector3(input.x, 0, input.z), new Vector3(node.x, 0, node.y)) < closetDis)
+            float dist = Vector3.Distance(new Vector3(startPos.x, 0, startPos.z), new Vector3(node.x, 0, node.y));
+            if (dist < closetDis)
             {
                 closetPos = node;
-                closetDis = Vector3.Distance(new Vector3(input.x, 0, input.z), new Vector3(node.x, 0, node.y));
+                closetDis = dist;
             }
         }
-        DebugDrawingBatcher.Instance.DrawSingleNode(target, Color.red);
         return closetPos;
     }
 
-    public static List<Vector2> GetShortestPath(Vector2 start)
+    /// <summary>
+    /// This function is used to find the shortest path from A to B.
+    /// </summary>
+    /// <param name="A">Starting point</param>
+    /// <param name="B">Target point</param>
+    /// <param name="dungeonPathNode">List of pathNodes in dungeon data</param>
+    /// <returns></returns>
+    public static List<Vector2> GetShortestPath(Vector2 A, Vector2 B, HashSet<Vector2> dungeonPathNode)
     {
         //Setup
         Dictionary<Vector2, Vector2> cameFrom = new Dictionary<Vector2, Vector2>();
         Queue<Vector2> q = new Queue<Vector2>();
         List<Vector2> path = new List<Vector2>();
-        Vector2 end;
-        end = target;
+
         //Neighbor direction
         Vector2Int[] directions = new Vector2Int[] 
         { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
-        q.Enqueue(start);
-        cameFrom[start] = start;
+        q.Enqueue(A);
+        cameFrom[A] = A;
+
+
         while (q.Count > 0)
         {
             //If achieve endPoint, create path
             Vector2 cur = q.Dequeue();
-            if(cur == end)
+            if(cur == B)
             {
-                path = ConstructPath(cameFrom, start, end);
+                path = ConstructPath(cameFrom, A, B);
                 break;
             }
             foreach (var dir in directions)
@@ -70,7 +64,7 @@ public static class PathFinding
                 //Take Neighbor
                 Vector2 nei = cur + dir;
                 //Check neighbor
-                if(!cameFrom.ContainsKey(nei) && pathNode.Contains(nei))
+                if(!cameFrom.ContainsKey(nei) && dungeonPathNode.Contains(nei))
                 {
                     cameFrom[nei] = cur;
                     q.Enqueue(nei);
@@ -82,17 +76,24 @@ public static class PathFinding
 
     }
 
-    public static List<Vector2> ConstructPath(Dictionary<Vector2, Vector2> cameFrom, Vector2 start, Vector2 end)
+    /// <summary>
+    /// This function is used to construct a path, using reverse access with points saved after traversing the path.
+    /// </summary>
+    /// <param name="cameFrom">List of nearby points after passing through</param>
+    /// <param name="A">Starting point</param>
+    /// <param name="B">Target point</param>
+    /// <returns></returns>
+    public static List<Vector2> ConstructPath(Dictionary<Vector2, Vector2> cameFrom, Vector2 A, Vector2 B)
     {
         List<Vector2> path = new List<Vector2>();
-        Vector2 current = end;
-        while (current != start)
+        Vector2 current = B;
+        while (current != A)
         {
             path.Add(current);
             current = cameFrom[current];
         }
 
-        path.Add(start);
+        path.Add(A);
         //Đường bị ngược nên đổi chiều
         path.Reverse();
         return path;

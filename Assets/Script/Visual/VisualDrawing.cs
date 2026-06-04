@@ -1,4 +1,5 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Runtime.ConstrainedExecution;
 using System.Threading;
@@ -31,7 +32,6 @@ public static class VisualDrawing
                 Vector3 pivot = new Vector3(x + dungeonBound.xMin + 1f, 0, y + dungeonBound.yMin + 1f);
                 if (id > 0 && id < 15)
                 {
-                    DebugDrawingBatcher.Instance.DrawMarchingText(pivot, id);
                     GraphicDraw(pivot, data, id);
                 }
 
@@ -50,7 +50,7 @@ public static class VisualDrawing
     /// <param name="startPoint"></param>
     /// <param name="targetValue">Value on the grid that would be replace</param>
     /// <param name="replacementValue">Value to replace</param>
-    public static IEnumerator FloodFill(DungeonData data, Vector2Int startPoint, int targetValue, int replacementValue, RectInt dungeonBound)
+    public static IEnumerator FloodFill(DungeonData data, Vector2Int startPoint, int targetValue, int replacementValue, RectInt dungeonBound, Func<IEnumerator> onStep)
     {
         if (targetValue != replacementValue)
         {
@@ -90,6 +90,7 @@ public static class VisualDrawing
                             if (data.grid[nei.x, nei.y] == targetValue)
                             {
                                 data.grid[nei.x, nei.y] = replacementValue;
+                                if (onStep != null) yield return onStep.Invoke();
                                 Vector3 cen = new Vector3(nei.x - dungeonBound.xMin + 0.5f, 0, nei.y - dungeonBound.yMin + 0.5f);
                                 GraphicDraw(cen, data, 0);
                                 q.Enqueue(nei);

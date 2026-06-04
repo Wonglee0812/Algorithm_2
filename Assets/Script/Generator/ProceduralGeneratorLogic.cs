@@ -8,40 +8,68 @@ using System.ComponentModel.Design;
 using UnityEditor;
 using UnityEditor.Search;
 using UnityEditor.TerrainTools;
+using Unity.VisualScripting;
+using System;
 
+/// <summary>
+/// Core logic class handling all mathematical generation steps for the dungeon.
+/// </summary>
 public static class ProceduralGeneratorLogic
 {
-    //Toàn bộ region được xấp sếp theo flow chạy của dự án
-    //Xử lý logic để tạo ra các phòng trong dungeon
-    #region Space Partitioning(BSP)
-    //Hàm để gọi
-    public static IEnumerator BSP(List<RectInt> rooms, int minWidth, int minHeight, int wallThick, DungeonData data, float animationTime)
+    #region 1. Space Partitioning(BSP)
+    /// <summary>
+    /// Initializes the Binary Space Partitioning (BSP) algorithm to split the main bound into smaller rooms.
+    /// </summary>
+    /// <param name="rooms"></param>
+    /// <param name="minWidth"></param>
+    /// <param name="minHeight"></param>
+    /// <param name="wallThick"></param>
+    /// <param name="data"></param>
+    /// <param name="animationTime"></param>
+    /// <param name="onStep"></param>
+    /// <returns></returns>
+    public static IEnumerator BSP(List<RectInt> rooms, int minWidth, int minHeight, int wallThick, DungeonData data, Func<IEnumerator> onStep)
     {
         //Take the biggest room
         RectInt curRoom = rooms[0];
         data.rooms.Clear();
+        data.pendingZones.Add(curRoom);
 
         //Call recursion
-        yield return BSP_Recursion(curRoom, minWidth, minHeight, wallThick, data, animationTime);
+        yield return BSP_Recursion(curRoom, minWidth, minHeight, wallThick, data, onStep);
 
     }
 
-    public static IEnumerator BSP_Recursion(RectInt room, int minWidth, int minHeight, int wallThick, DungeonData data, float animationTime)
+    /// <summary>
+    /// Recursive function to continuously slice rooms until they hit the minimum size thresholds.
+    /// </summary>
+    /// <param name="room"></param>
+    /// <param name="minWidth"></param>
+    /// <param name="minHeight"></param>
+    /// <param name="wallThick"></param>
+    /// <param name="data"></param>
+    /// <param name="animationTime"></param>
+    /// <param name="onStep"></param>
+    /// <returns></returns>
+    public static IEnumerator BSP_Recursion(RectInt room, int minWidth, int minHeight, int wallThick, DungeonData data, Func<IEnumerator> onStep)
     {
+        data.pendingZones.Remove(room);
+        //Check is it enough space to continute to split
         if (room.width >= minWidth * 2 || room.height >= minHeight * 2)
         {
             RectInt room_1 = new RectInt();
             RectInt room_2 = new RectInt();
+            //Determine split direction base on the current zone's size
             if (room.width >= room.height)
             {
                 if (room.width >= minWidth * 2)
                 {
-                    //Cắt dọc
+                    //Cắt dọc/Vertical
                     (room_1, room_2) = SplitVertical(minWidth, wallThick, room);
                 }
                 else
                 {
-                    //Cắt ngang
+                    //Cắt ngang/Horizontal
                     (room_1, room_2) = SplitHorizontal(minHeight, wallThick, room);
                 }
             }
@@ -49,64 +77,55 @@ public static class ProceduralGeneratorLogic
             {
                 if (room.height >= minHeight * 2)
                 {
-                     //Cắt ngang
-                     (room_1, room_2) = SplitHorizontal(minHeight, wallThick, room);
+                    //Cắt ngang/Horizontal
+                    (room_1, room_2) = SplitHorizontal(minHeight, wallThick, room);
                 }
                 else
                 {
-                     //Cắt dọc
-                     (room_1, room_2) = SplitVertical(minWidth, wallThick, room);
-                    
+                    //Cắt dọc/Vertical
+                    (room_1, room_2) = SplitVertical(minWidth, wallThick, room);
+
                 }
             }
+            data.pendingZones.Add(room_1);
+            data.pendingZones.Add(room_2);
 
-            yield return BSP_Recursion(room_1, minWidth, minHeight, wallThick, data, animationTime);
-            yield return BSP_Recursion(room_2, minWidth, minHeight, wallThick, data, animationTime);
+            if (onStep != null) yield return onStep.Invoke();
+
+            //Calculate the area of the 2 newly cut pieces and sort by area descending
+            List<RectInt> sortRoom = new List<RectInt>() {room_1, room_2 };
+            sortRoom.Sort((a, b) => (b.width * b.height).CompareTo(a.width * a.height));
+            foreach(var r in sortRoom)
+            {
+                yield return BSP_Recursion(r, minWidth, minHeight, wallThick, data, onStep);
+            }
         }
         else
         {
+            // Minimum size reached, officially register as a room
             data.rooms.Add(room);
-            yield return new WaitForSeconds(animationTime);
+            if(onStep != null) yield return onStep.Invoke();
         }    
     }
-
     #endregion
 
-    #region Graph
+    #region 2. Graph
     /// <summary>
-    /// Create a whole graph to use
+    /// Initializes the graph structure using the generated rooms as nodes.
     /// </summary>
     /// <param name="data"></param>
-    public static IEnumerator GraphCreate(DungeonData data, float animationTime)
+    public static IEnumerator GraphCreate(DungeonData data, Func<IEnumerator> onStep)
     {
         data.graph.RemoveGraph();
         for(int i = 0; i < data.rooms.Count; i++)
         {
             data.graph.AddNode(data.rooms[i]);
-            yield return new WaitForSeconds(animationTime);
         }
-    }
-
-    /// <summary>
-    /// Thêm single node và hàng xóm xung quanh
-    /// </summary>
-    /// <param name="input"></param>
-    /// <param name="data"></param>
-    public static void GraphAdd(RectInt input, DungeonData data)
-    {
-        data.graph.AddNode(input);
-        foreach (var room in data.rooms)
-        {
-            if(input != room && AlgorithmsUtils.Intersects(input, room))
-            {
-                data.graph.AddEdge(input, room);
-            }    
-        }    
-
+        if (onStep != null) yield return onStep.Invoke();
     }
     #endregion
 
-    #region BFS Function
+    #region 3. BFS Function
     /// <summary>
     /// The function use to check is the dungeon fully access, return bool
     /// </summary>
@@ -136,6 +155,7 @@ public static class ProceduralGeneratorLogic
         }    
         return visited.Count == allNodes.Count;
     }
+
     /// <summary>
     /// The function use to find the shortest path connecting to all rooms in the dungeon, keeping the number of door the fewest
     /// </summary>
@@ -186,13 +206,13 @@ public static class ProceduralGeneratorLogic
     }
     #endregion
 
-    #region Grid
+    #region 4. Grid
     /// <summary>
     /// This function use to carve a grid from dungeon data, with value 1 is wall and 0 is nothing
     /// </summary>
     /// <param name="data"></param>
     /// <param name="dungeonBound"></param>
-    public static void GridCreate(DungeonData data, RectInt dungeonBound)
+    public static IEnumerator GridCreate(DungeonData data, RectInt dungeonBound, Func<IEnumerator> onStep)
     {
         //setup the grid by the dungeon size
         data.grid = new int[dungeonBound.width, dungeonBound.height];
@@ -220,11 +240,9 @@ public static class ProceduralGeneratorLogic
             for (int x = w.xMin; x <= w.xMax - 1; x++)
                 for (int y = w.yMin; y <= w.yMax - 1; y++)
                 {
-                    //Coordinate Normalization 
                     data.grid[x - dungeonBound.xMin, y - dungeonBound.yMin] = 1;
                 }
         }
-
 
         for (int x = 0; x < data.grid.GetLength(0) - 1; x++)
         {
@@ -246,16 +264,36 @@ public static class ProceduralGeneratorLogic
                     data.grid[x - dungeonBound.xMin, y - dungeonBound.yMin] = 0;
                 }
         }
+        if (onStep != null) yield return onStep.Invoke();
     }
     #endregion
 
-    #region Path Finding
+    #region 5. Path Finding
+    /// <summary>
+    /// This function is used to initialize pathfinding nodes based on the dungeon's grid data.
+    /// </summary>
+    /// <param name="data">Dungeon data</param>
+    /// <param name="dungeonBound">Bound of dungeon</param>
+    public static IEnumerator GeneratePathNode(DungeonData data, RectInt dungeonBound, Func<IEnumerator> onStep)
+    {
+        data.pathNodes = new HashSet<Vector2>();
+        for (int x = 0; x < data.grid.GetLength(0); x++)
+            for(int y = 0; y < data.grid.GetLength(1); y++)
+            {
+                if (data.grid[x,y] == 2 || data.grid[x, y] == 0)
+                {
+                    Vector2 node = new Vector2(x + dungeonBound.xMin + 0.5f, y + dungeonBound.yMin + 0.5f);
+                    data.pathNodes.Add(node);
+                }    
+            }
+
+        if (onStep != null) yield return onStep.Invoke();
+    }
     #endregion
 
 
-
     //Các function được sử dụng 
-    #region External Function
+    #region 6. External Function
     /// <summary>
     /// Cắt dọc, Split Vertical, theo logic BSP nên luôn nhận vào 1 giá trị lvà trả ra 2 giá trị, dùng tuple để trả giá trị
     /// </summary>
@@ -265,7 +303,7 @@ public static class ProceduralGeneratorLogic
     /// <returns></returns>
     public static (RectInt, RectInt) SplitVertical(int minWidth, int wallThick, RectInt input)//Dùng tuple để trả về 2 giá trị cùng lúc
     {
-        int xSplit = Random.Range(minWidth, input.width - minWidth);
+        int xSplit = UnityEngine.Random.Range(minWidth, input.width - minWidth);
         RectInt room = new RectInt(input.xMin, input.yMin, xSplit, input.height);
         RectInt remain = new RectInt(room.xMax - wallThick, input.yMin, input.xMax - (room.xMax - wallThick), input.height);
 
@@ -282,7 +320,7 @@ public static class ProceduralGeneratorLogic
     /// <returns></returns>
     public static (RectInt, RectInt) SplitHorizontal(int Height, int wallThick, RectInt remainer)//Dùng tuple để trả về 2 giá trị cùng lúc
     {
-        int ySplit = Random.Range(Height, remainer.height - Height);
+        int ySplit = UnityEngine.Random.Range(Height, remainer.height - Height);
         RectInt room = new RectInt(remainer.xMin, remainer.yMin, remainer.width, ySplit);
         RectInt remain = new RectInt(remainer.xMin, room.yMax - wallThick, remainer.width, remainer.yMax - (room.yMax - wallThick));
         return (room, remain);
@@ -292,9 +330,13 @@ public static class ProceduralGeneratorLogic
     /// Use to spliting doors, wall and use these data to update the graph.
     /// </summary>
     /// <param name="data"></param>
-    public static IEnumerator DoornWallSpliting(DungeonData data,float animationTime)
+    public static IEnumerator DoornWallSpliting(DungeonData data, Func<IEnumerator> onStep)
     {
         data.doors.Clear();
+        //Tuple list to save the pending connection 
+        List<(RectInt a, RectInt b, RectInt door)> pendingConnect = new List<(RectInt, RectInt, RectInt)> ();
+
+        //Pharse 1, splitting door
         for (int i = 0; i < data.rooms.Count; i++)
         {
             for (int j = i + 1; j< data.rooms.Count; j++)
@@ -304,33 +346,39 @@ public static class ProceduralGeneratorLogic
                 if (AlgorithmsUtils.Intersects(r, nei) && r != nei)
                 {
                     RectInt overLap = AlgorithmsUtils.Intersect(r, nei);
-                    RectInt wall = new RectInt(overLap.xMin, overLap.yMin, overLap.width, overLap.height);
+
                     data.walls.Add(overLap);
+
                     if (overLap.size.x > 3 || overLap.size.y > 3)
                     {
                         //Add door to the data
                         RectInt door = new RectInt(overLap.xMin + (overLap.width / 2), overLap.yMin + (overLap.height / 2), 1, 1);
                         data.doors.Add(door);
 
-                        //Add door to the graph
-                        data.graph.AddNode(door);
-
                         //Connect the edge from 2 room tight to this door
-                        data.graph.AddEdge(r, door);
-                        data.graph.AddEdge(nei, door);
-                        yield return new WaitForSeconds(animationTime);
+                        pendingConnect.Add((r, nei, door));
+                        if (onStep != null) yield return onStep.Invoke();
 
                     }
                 }
 
             }    
         }    
+
+        //Pharse 2, graph update
+        foreach(var g in pendingConnect)
+        {
+            data.graph.AddNode(g.door);
+            data.graph.AddEdge(g.a, g.door);
+            data.graph.AddEdge(g.b, g.door);
+            if (onStep != null) yield return onStep.Invoke();
+        }    
     }
 
     /// <summary>
     /// Use to cut off the smallest room and check by BFS method to ensure that the dungeon is fully access 
     /// </summary>
-    public static IEnumerator CutOffTheRoom(DungeonData data, float percen, float animaionTime)
+    public static IEnumerator CutOffTheRoom(DungeonData data, float percen, Func<IEnumerator> onStep)
     {
         if (data.rooms.Count < 5)
             yield return null;
@@ -358,7 +406,7 @@ public static class ProceduralGeneratorLogic
                 foreach (var d in connectedDoor) data.graph.AddEdge(roomToRemove, d);
 
                 RemoveRoom(roomToRemove, data);
-                yield return new WaitForSeconds(animaionTime);
+                if (onStep != null) yield return onStep.Invoke();
 
                 //Other way
                 {
@@ -394,12 +442,12 @@ public static class ProceduralGeneratorLogic
     /// The function use to cut off the door and keep the dungeon's door is fewest but the dungeon still completely access.
     /// </summary>
     /// <param name="data"></param>
-    public static IEnumerator CutOffTheDoor(DungeonData data, float animationTime)
+    public static IEnumerator CutOffTheDoor(DungeonData data, Func<IEnumerator> onStep)
     {
         foreach(var d in BFSSpanningTree(data))
         {
             RemoveDoor(d, data);
-            yield return new WaitForSeconds(animationTime);
+            if (onStep != null) yield return onStep.Invoke();
 
         }
     }
@@ -438,138 +486,7 @@ public static class ProceduralGeneratorLogic
         }
     }
 
-
     #endregion
 
-
-
-
-
-
-    #region old System
-    public static void RemoveSmallRoom(DungeonData data, int wallThick)
-    {
-        if (data.rooms.Count < 5) return;
-        data.rooms.Sort((a, b) => (a.width * a.height).CompareTo(b.width * b.height));
-        int numToRemove = Mathf.CeilToInt(data.rooms.Count * 0.2f);
-        data.rooms.RemoveRange(0, numToRemove);
-
-        ValidWallCheck(data);
-    }
-    public static void WallSplit(List<RectInt> rooms, HashSet<RectInt> walls, HashSet<RectInt> doors)
-    {
-        for (int i = 0; i < rooms.Count; i++)
-        {
-            for (int j = i + 1; j < rooms.Count; j++)
-            {
-                RectInt roomA = rooms[i];
-                RectInt roomB = rooms[j];
-                if (AlgorithmsUtils.Intersects(roomA, roomB))
-                {
-                    RectInt overlapSpace = AlgorithmsUtils.Intersect(roomA, roomB);
-                    if (overlapSpace.width > 1 || overlapSpace.height > 1)
-                    {
-                        for (int x = overlapSpace.xMin; x < overlapSpace.xMax; x++)
-                            for (int y = overlapSpace.yMin; y < overlapSpace.yMax; y++)
-                            {
-                                RectInt wall = new RectInt(x, y, 1, 1);
-                                walls.Add(wall);
-                            }
-                    }
-                }
-            }
-        }
-    }
-    public static void DungeonWall(HashSet<RectInt> walls, RectInt DungeonBound)
-    {
-        for (int x = DungeonBound.xMin; x < DungeonBound.xMax; x++)
-        {
-            walls.Add(new RectInt(x, DungeonBound.yMin, 1, 1)); // Cạnh dưới
-            walls.Add(new RectInt(x, DungeonBound.yMax - 1, 1, 1)); // Cạnh trên
-        }
-        for (int y = DungeonBound.yMin; y < DungeonBound.yMax; y++)
-        {
-            walls.Add(new RectInt(DungeonBound.xMin, y, 1, 1)); // Cạnh trái
-            walls.Add(new RectInt(DungeonBound.xMax - 1, y, 1, 1)); // Cạnh phải
-        }
-    }
-    public static void DoorSplit(DungeonData data)
-    {
-        Queue<int> queue = new Queue<int>();
-        bool[] visited = new bool[data.rooms.Count];
-
-        queue.Enqueue(0);
-        visited[0] = true;
-
-        while (queue.Count > 0)
-        {
-            int i = queue.Dequeue();
-            for (int j = 0; j < data.rooms.Count; j++)
-            {
-                if (i == j) continue;
-                if (AlgorithmsUtils.Intersects(data.rooms[i], data.rooms[j]) && !visited[j])
-                {
-                    RectInt overLapSpace = AlgorithmsUtils.Intersect(data.rooms[j], data.rooms[i]);
-                    if (overLapSpace.width > 2 || overLapSpace.height > 2)
-                    {
-                        RectInt door = new RectInt((int)overLapSpace.center.x, (int)overLapSpace.center.y, 1, 1);
-                        data.doors.Add(door);
-                        data.walls.Remove(door);
-
-                        queue.Enqueue(j);
-                        visited[j] = true;
-                    }
-                    else
-                    {
-                        visited[j] = false;
-                    }
-
-
-                }
-            }
-        }
-
-
-        List<RectInt> connectedRooms = new List<RectInt>();
-        for (int i = 0; i < data.rooms.Count; i++)
-        {
-            if (visited[i])
-            {
-                connectedRooms.Add(data.rooms[i]);
-            }
-        }
-
-        data.rooms.Clear();
-        foreach (var r in connectedRooms)
-        {
-            data.rooms.Add(r);
-        }
-
-        ValidWallCheck(data);
-
-    }
-    public static void ValidWallCheck(DungeonData data)
-    {
-
-        HashSet<RectInt> validWalls = new HashSet<RectInt>();
-        foreach (var w in data.walls)
-        {
-            foreach (var r in data.rooms)
-            {
-                if (AlgorithmsUtils.IsWallAjacentRoom(w, r))
-                {
-                    validWalls.Add(w);
-                    break;
-                }
-            }
-        }
-
-        data.walls.Clear();
-        foreach (var wall in validWalls)
-        {
-            data.walls.Add(wall);
-        }
-    }
-    #endregion
 
 }
