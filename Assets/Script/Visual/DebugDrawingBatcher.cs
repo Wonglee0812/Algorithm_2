@@ -14,10 +14,10 @@ public class DebugDrawingBatcher : MonoBehaviour
     //Singleton
     public static DebugDrawingBatcher Instance { get; private set; }
     //Creaet draw commands
-    private struct CubeCMD { public Vector3 center, size; public Color color; };
-    private struct SphereCMD { public Vector3 center; public float radius; public Color color; };
-    private struct LineCMD { public Vector3 start, end; public Color color; };
-    private struct TextCMD { public Vector3 pos; public string text; public Color color; };
+    private struct CubeCMD { public Vector3 center, size; public Color color; public string tag; };
+    private struct SphereCMD { public Vector3 center; public float radius; public Color color; public string tag; };
+    private struct LineCMD { public Vector3 start, end; public Color color; public string tag; };
+    private struct TextCMD { public Vector3 pos; public string text; public Color color; public string tag; };
     //Waiting list
     private List<CubeCMD> cubes = new List<CubeCMD>();
     private List<SphereCMD> spheres = new List<SphereCMD>();
@@ -32,28 +32,28 @@ public class DebugDrawingBatcher : MonoBehaviour
     /// <param name="center"></param>
     /// <param name="size"></param>
     /// <param name="color"></param>
-    public void DrawCube(Vector3 center, Vector3 size, Color color) => cubes.Add(new CubeCMD { center = center, size = size, color = color });
+    public void DrawCube(Vector3 center, Vector3 size, Color color, string tag = "Default") => cubes.Add(new CubeCMD { center = center, size = size, color = color, tag = tag });
     /// <summary>
     /// Functio use to draw sphere
     /// </summary>
     /// <param name="center"></param>
     /// <param name="radius"></param>
     /// <param name="color"></param>
-    public void DrawSphere(Vector3 center, float radius, Color color) => spheres.Add(new SphereCMD { center = center, radius = radius, color = color });
+    public void DrawSphere(Vector3 center, float radius, Color color, string tag = "Default") => spheres.Add(new SphereCMD { center = center, radius = radius, color = color, tag = tag });
     /// <summary>
     /// Functio use to draw line
     /// </summary>
     /// <param name="start"></param>
     /// <param name="end"></param>
     /// <param name="color"></param>
-    public void DrawLine(Vector3 start, Vector3 end, Color color) => lines.Add(new LineCMD { start = start, end = end, color = color });
+    public void DrawLine(Vector3 start, Vector3 end, Color color, string tag = "Default") => lines.Add(new LineCMD { start = start, end = end, color = color, tag = tag });
     /// <summary>
     /// Function use to draw text
     /// </summary>
     /// <param name="position"></param>
     /// <param name="text"></param>
     /// <param name="color"></param>
-    public void DrawText(Vector3 position, string text, Color color) => texts.Add(new TextCMD { pos = position, text = text, color = color });
+    public void DrawText(Vector3 position, string text, Color color, string tag = "Default") => texts.Add(new TextCMD { pos = position, text = text, color = color, tag = tag });
     /// <summary>
     /// This function is used to delete the current batcher.
     /// </summary>
@@ -64,7 +64,19 @@ public class DebugDrawingBatcher : MonoBehaviour
         lines.Clear();
         texts.Clear();
     }
+    /// <summary>
+    /// Function clear by specific Tag group
+    /// </summary>
+    public void ClearBatcher(string tag)
+    {
+        cubes.RemoveAll(c => c.tag == tag);
+        spheres.RemoveAll(s => s.tag == tag);
+        lines.RemoveAll(l => l.tag == tag);
+        texts.RemoveAll(t => t.tag == tag);
+    }    
     #endregion
+
+
 
     #region Implementation function
     private void Awake()

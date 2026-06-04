@@ -15,7 +15,7 @@ public static class VisualDrawing
     /// <param name="data"></param>
     /// <param name="animationTime"></param>
     /// <returns></returns>
-    public static IEnumerator MarchingSquare(DungeonData data, RectInt dungeonBound, float animationTime)
+    public static IEnumerator MarchingSquare(DungeonData data, RectInt dungeonBound, Func<IEnumerator> onStep)
     {
         for (int x = 0; x < data.grid.GetLength(0) - 1; x++)
         {
@@ -33,11 +33,10 @@ public static class VisualDrawing
                 if (id > 0 && id < 15)
                 {
                     GraphicDraw(pivot, data, id);
+                    if (onStep != null) yield return onStep.Invoke();
+
                 }
-
             }
-            yield return new WaitForSeconds(animationTime);
-
         }
     }
     #endregion
@@ -61,6 +60,7 @@ public static class VisualDrawing
                 int height = data.grid.GetLength(1);
 
                 Queue<Vector2Int> q = new Queue<Vector2Int>();
+
                 //4 direction to find neighbor
                 Vector2Int[] directions = new Vector2Int[]
                 {
@@ -71,13 +71,11 @@ public static class VisualDrawing
 
                 Vector3 center = new Vector3(startPoint.x - dungeonBound.xMin + 0.5f, 0, startPoint.y - dungeonBound.yMin + 0.5f);
                 GraphicDraw(center, data, 0);
-                //Frame combine
-                int iterations = 0;
+
+                int batchCount = 0;
                 while (q.Count > 0)
                 {
                     Vector2Int cur = q.Dequeue();
-                    iterations++;
-                    if (iterations % 5 == 0) yield return null;
                     //Fill current cells
                     foreach (Vector2Int dir in directions)
                     {
@@ -90,14 +88,21 @@ public static class VisualDrawing
                             if (data.grid[nei.x, nei.y] == targetValue)
                             {
                                 data.grid[nei.x, nei.y] = replacementValue;
-                                if (onStep != null) yield return onStep.Invoke();
                                 Vector3 cen = new Vector3(nei.x - dungeonBound.xMin + 0.5f, 0, nei.y - dungeonBound.yMin + 0.5f);
                                 GraphicDraw(cen, data, 0);
                                 q.Enqueue(nei);
+                                batchCount++;
+
+                                if (batchCount >= 15)
+                                {
+                                    if (onStep != null) yield return onStep.Invoke();
+                                    batchCount = 0;
+                                }
                             }
                         }
                     }
                 }
+                if (onStep != null) yield return onStep.Invoke();
             }
         }
     }

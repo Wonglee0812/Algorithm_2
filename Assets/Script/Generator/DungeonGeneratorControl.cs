@@ -34,7 +34,6 @@ public class GizmoSettings
     public bool showGridNumbers = false;
 }
 
-
 [Serializable]
 public class VisualSettings
 {
@@ -54,7 +53,9 @@ public class DungeonGeneratorControl : MonoBehaviour
     [Space]
     [Header("Reference")]
     private DungeonData data = new DungeonData();
-
+    [HideInInspector]
+    public Action OnDungeonGenerated;
+    public DungeonData GetData() => data;
     [Button("Generate Dungeon")]
     public void DungeonGenerator()
     {
@@ -75,7 +76,7 @@ public class DungeonGeneratorControl : MonoBehaviour
     }
 
 
-    #region Controller
+    #region 1. Controller
     public IEnumerator LogicControl()
     {
         //Split the room
@@ -98,7 +99,7 @@ public class DungeonGeneratorControl : MonoBehaviour
 
         //Fill wall by marching square if enable
         if (visualSettings.enableMarchingSquare)
-            yield return StartCoroutine(VisualDrawing.MarchingSquare(data, dungeonSettings.DungeonBound, gizmoSettings.animationTime));
+            yield return StartCoroutine(VisualDrawing.MarchingSquare(data, dungeonSettings.DungeonBound, OnStepCompleted));
 
         //Flood fill
         if (visualSettings.enableFloodFill)
@@ -114,6 +115,8 @@ public class DungeonGeneratorControl : MonoBehaviour
 
         //Generate pathfinding node
         yield return StartCoroutine(ProceduralGeneratorLogic.GeneratePathNode(data, dungeonSettings.DungeonBound, OnStepCompleted));
+
+        OnDungeonGenerated?.Invoke();
     }
 
     public void DebugController()
@@ -181,7 +184,7 @@ public class DungeonGeneratorControl : MonoBehaviour
             {
                 // Nâng Y lên 0.5f để nằm trên mặt sàn / Elevate Y to 0.5f to sit on the floor
                 Vector3 pos = new Vector3(node.x, 0.5f, node.y);
-                DebugDrawingBatcher.Instance.DrawSphere(pos, 0.15f, Color.cyan);
+                DebugDrawingBatcher.Instance.DrawSphere(pos, 0.2f, Color.cyan);
             }
         }
 
@@ -206,7 +209,7 @@ public class DungeonGeneratorControl : MonoBehaviour
     }
     #endregion
 
-    #region Execution
+    #region 2. Execution
     public IEnumerator ExecutionCheck()
     {
         switch(gizmoSettings.currentMode)
@@ -230,5 +233,4 @@ public class DungeonGeneratorControl : MonoBehaviour
         yield return ExecutionCheck();
     }
     #endregion
-
 }
