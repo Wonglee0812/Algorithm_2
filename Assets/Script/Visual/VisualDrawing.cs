@@ -8,7 +8,6 @@ using UnityEngine;
 
 public static class VisualDrawing
 {
-    public static GameObject environmentContainer = new GameObject("Dungeon_Environment");
 
     #region Marching Square
     /// <summary>
@@ -19,6 +18,14 @@ public static class VisualDrawing
     /// <returns></returns>
     public static IEnumerator MarchingSquare(DungeonData data, RectInt dungeonBound, Func<IEnumerator> onStep)
     {
+        GameObject environmentContainer = GameObject.Find("Dungeon_Environment_Bound");
+
+        if (environmentContainer != null )
+        {
+            UnityEngine.GameObject.Destroy(environmentContainer);
+        }
+        environmentContainer = new GameObject("Dungeon_Environment_Bound");
+
         for (int x = 0; x < data.grid.GetLength(0) - 1; x++)
         {
             for (int y = 0; y < data.grid.GetLength(1) - 1; y++)
@@ -34,7 +41,7 @@ public static class VisualDrawing
                 Vector3 pivot = new Vector3(x + dungeonBound.xMin + 1f, 0, y + dungeonBound.yMin + 1f);
                 if (id > 0 && id < 15)
                 {
-                    GraphicDraw(pivot, data, id);
+                    GraphicDraw(pivot, data, id, environmentContainer);
                     if (onStep != null) yield return onStep.Invoke();
 
                 }
@@ -53,6 +60,13 @@ public static class VisualDrawing
     /// <param name="replacementValue">Value to replace</param>
     public static IEnumerator FloodFill(DungeonData data, Vector2Int startPoint, int targetValue, int replacementValue, RectInt dungeonBound, Func<IEnumerator> onStep)
     {
+
+        GameObject environmentContainer = GameObject.Find("Dungeon_Environment_Floor");
+        if (environmentContainer != null)
+        {
+            UnityEngine.GameObject.Destroy(environmentContainer);
+        }
+        environmentContainer = new GameObject("Dungeon_Environment_Floor");
         if (targetValue != replacementValue)
         {
             if (data.grid[startPoint.x, startPoint.y] == targetValue)
@@ -72,7 +86,7 @@ public static class VisualDrawing
                 data.grid[startPoint.x, startPoint.y] = replacementValue;
 
                 Vector3 center = new Vector3(startPoint.x - dungeonBound.xMin + 0.5f, 0, startPoint.y - dungeonBound.yMin + 0.5f);
-                GraphicDraw(center, data, 0);
+                GraphicDraw(center, data, 0, environmentContainer);
 
                 int batchCount = 0;
                 while (q.Count > 0)
@@ -91,7 +105,7 @@ public static class VisualDrawing
                             {
                                 data.grid[nei.x, nei.y] = replacementValue;
                                 Vector3 cen = new Vector3(nei.x - dungeonBound.xMin + 0.5f, 0, nei.y - dungeonBound.yMin + 0.5f);
-                                GraphicDraw(cen, data, 0);
+                                GraphicDraw(cen, data, 0, environmentContainer);
                                 q.Enqueue(nei);
                                 batchCount++;
 
@@ -117,7 +131,7 @@ public static class VisualDrawing
     /// <param name="center"></param>
     /// <param name="data"></param>
     /// <param name="id"></param>
-    public static void GraphicDraw(Vector3 center, DungeonData data, int id)
+    public static void GraphicDraw(Vector3 center, DungeonData data, int id, GameObject environmentContainer)
     {
         if (data.visualData != null && id < data.visualData.Count && data.visualData[id] != null)
         {

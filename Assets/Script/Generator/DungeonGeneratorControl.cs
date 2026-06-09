@@ -27,7 +27,6 @@ public class GizmoSettings
     public KeyCode stepKey = KeyCode.Space;
 
     [Header("Gizmo Toggles")]
-    public bool isDebug = true;
     public bool showZones = true;
     public bool showRooms = true;
     public bool showWalls = true;
@@ -64,6 +63,8 @@ public class DungeonGeneratorControl : MonoBehaviour
     [Button("Generate Dungeon")]
     public void DungeonGenerator()
     {
+        //Clear
+        DebugDrawingBatcher.Instance.ClearBatcher();
         //Setup
         data.rooms = new List<RectInt>();
         data.pendingZones = new List<RectInt>();
@@ -128,8 +129,6 @@ public class DungeonGeneratorControl : MonoBehaviour
 
     public void DebugController()
     {
-        //CheckDebug
-        if (!gizmoSettings.isDebug) return;
         //Clear old batcher
         DebugDrawingBatcher.Instance.ClearBatcher();
         //Draw zone

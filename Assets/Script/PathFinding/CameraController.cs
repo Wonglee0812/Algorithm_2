@@ -25,20 +25,20 @@ public class CameraController : MonoBehaviour
     [SerializeField] private float tiltMultiplier = 0.5f;
     [SerializeField] private float maxTiltAngle = 8f;
     [SerializeField] private float rotationSmoothTime = 0.1f;
-    private Vector3 targetPosition;
-    private Vector3 currentVelocity;
-    private float currentPitchVelocity;
-    private float currentRollVelocity;
-    private float currentPitch;
-    private float currentRoll;
+    private Vector3 targetPos;
+    private Vector3 curVel;
+    private float curPitchVel;
+    private float curRollVel;
+    private float curPitch;
+    private float curRoll;
     private void Start()
     {
-        targetPosition = transform.position;
-        targetPosition.y = Mathf.Clamp(targetPosition.y, 0, Height);
+        targetPos = transform.position;
+        targetPos.y = Mathf.Clamp(targetPos.y, 0, Height);
         transform.rotation = Quaternion.Euler(defaultRotation);
 
-        currentPitch = defaultRotation.x;
-        currentRoll = defaultRotation.z;
+        curPitch = defaultRotation.x;
+        curRoll = defaultRotation.z;
 
     }
     private void Update()
@@ -97,36 +97,31 @@ public class CameraController : MonoBehaviour
     {
         Vector2 dir = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
         Vector3 moveDelta = new Vector3(dir.x, 0f, dir.y) * (moveSpeed * Time.deltaTime);
-        targetPosition += moveDelta;
+        targetPos += moveDelta;
 
-        transform.position = Vector3.SmoothDamp(transform.position, targetPosition, ref currentVelocity, smoothTime);
+        transform.position = Vector3.SmoothDamp(transform.position, targetPos, ref curVel, smoothTime);
 
-        float velocityX = currentVelocity.x;
-        float velocityZ = currentVelocity.z;
+        float velocityX = curVel.x;
+        float velocityZ = curVel.z;
 
         float targetPitch = defaultRotation.x - Mathf.Clamp(velocityZ * tiltMultiplier, -maxTiltAngle, maxTiltAngle);
         float targetRoll = defaultRotation.z - Mathf.Clamp(velocityX * tiltMultiplier, -maxTiltAngle, maxTiltAngle);
 
-        currentPitch = Mathf.SmoothDampAngle(currentPitch, targetPitch, ref currentPitchVelocity, rotationSmoothTime);
-        currentRoll = Mathf.SmoothDampAngle(currentRoll, targetRoll, ref currentRollVelocity, rotationSmoothTime);
+        curPitch = Mathf.SmoothDampAngle(curPitch, targetPitch, ref curPitchVel, rotationSmoothTime);
+        curRoll = Mathf.SmoothDampAngle(curRoll, targetRoll, ref curRollVel, rotationSmoothTime);
 
-        transform.rotation = Quaternion.Euler(currentPitch, defaultRotation.y, currentRoll);
+        transform.rotation = Quaternion.Euler(curPitch, defaultRotation.y, curRoll);
     }
 
     private void FollowControl()
     {
         Vector3 targetPosi = player.transform.position + followOffset;
-        transform.position = Vector3.SmoothDamp(transform.position, targetPosi, ref currentVelocity, smoothTime);
+        transform.position = Vector3.SmoothDamp(transform.position, targetPosi, ref curVel, smoothTime);
         Vector3 directionToPlayer = player.transform.position - transform.position;
         if (directionToPlayer != Vector3.zero)
         {
-            // [VN] Tìm góc xoay lý tưởng để nhìn thẳng vào Player
-            // [EN] Find the ideal rotation to look straight at the Player
             Quaternion targetRotation = Quaternion.LookRotation(directionToPlayer);
-
-            // [VN] Dùng Slerp để chuyển đổi mượt mà từ góc xoay hiện tại sang góc xoay lý tưởng
-            // [EN] Use Slerp to smoothly transition from current rotation to the ideal rotation
-            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, 5 * Time.fixedDeltaTime);
+            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, 5 * Time.deltaTime);
         }
     }    
 

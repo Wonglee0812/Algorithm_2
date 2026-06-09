@@ -34,7 +34,12 @@ public class GameSetUp : MonoBehaviour
         Vector3 spawnPosition = new Vector3(spawnNode.x, 1f, spawnNode.y);
         if(playerPrefab != null)
         {
-            GameObject player = Instantiate(playerPrefab, spawnPosition, Quaternion.identity);
+            GameObject player = GameObject.FindWithTag("Player");
+            if(player != null)
+            {
+                GameObject.Destroy(player);
+            }
+            player = Instantiate(playerPrefab, spawnPosition, Quaternion.identity);
             cameraController.player = player;
 
         }

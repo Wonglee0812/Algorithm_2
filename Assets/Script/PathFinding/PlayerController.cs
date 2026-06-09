@@ -21,7 +21,7 @@ public class PlayerController : MonoBehaviour
 
     public void PlayerMoveControl(List<Vector2> path)
     {
-        if (path.Count <= 0 || path == null) return;
+        if (path == null ||path.Count <= 0 ) return;
 
         if(movementCoroutine != null)
         {
