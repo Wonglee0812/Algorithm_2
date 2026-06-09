@@ -1,18 +1,26 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 public class CameraController : MonoBehaviour
 {
     [Header("Reference")]
+    [HideInInspector]
     public GameObject player;
+    [HideInInspector]
     public DungeonData data;
+    [HideInInspector]
+    public PathFindingMode pathFindingMode;
+    [HideInInspector]
+    public DungeonGeneratorControl Dungeoncontroller;
     [Header("Movement Settings")]
+    [SerializeField] private bool isFollow;
     [SerializeField] private float moveSpeed = 20f;
     [SerializeField] private float smoothTime = 0.15f;
-    [SerializeField] private float minHeight = 10f; // [VI] Zoom cận cảnh tối đa / [EN] Maximum zoom in
-    [SerializeField] private float maxHeight = 30f; // [VI] Zoom xa tối đa / [EN] Maximum zoom out
+    [SerializeField] private float Height = 30f;
     [Header("Rotation & Game Feel (Tilt)")]
+    [SerializeField] private Vector3 followOffset = new Vector3(0f, 20f, -10f);
     [SerializeField] private Vector3 defaultRotation = new Vector3(60f, 0f, 0f);
     [SerializeField] private float tiltMultiplier = 0.5f;
     [SerializeField] private float maxTiltAngle = 8f;
@@ -26,11 +34,12 @@ public class CameraController : MonoBehaviour
     private void Start()
     {
         targetPosition = transform.position;
-        targetPosition.y = Mathf.Clamp(targetPosition.y, minHeight, maxHeight);
+        targetPosition.y = Mathf.Clamp(targetPosition.y, 0, Height);
         transform.rotation = Quaternion.Euler(defaultRotation);
 
         currentPitch = defaultRotation.x;
         currentRoll = defaultRotation.z;
+
     }
     private void Update()
     {
@@ -38,13 +47,21 @@ public class CameraController : MonoBehaviour
     }
     private void LateUpdate()
     {
-        MovementControl();
+        if (isFollow)
+        {
+            FollowControl();
+        }
+        else
+        {
+            MovementControl();
+        }
     }
 
     private void OnClick()
     {
         if (Input.GetMouseButtonDown(0))
         {
+            data = Dungeoncontroller.GetData();
             Vector2 targetPos = new Vector2();
             Vector2 startPos = new Vector2();
             List<Vector2> path = new List<Vector2>();
@@ -56,7 +73,18 @@ public class CameraController : MonoBehaviour
                 if (data == null || data.pathNodes == null || data.pathNodes.Count == 0) return;
                 startPos = PathFinding.GetClosestPosition(player.transform.position, data.pathNodes);
                 targetPos = PathFinding.GetClosestPosition(hit.point, data.pathNodes);
-                path = PathFinding.GetShortestPathBFS(startPos, targetPos, data.pathNodes);
+                if(Dungeoncontroller.GetMode() == PathFindingMode.BFS)
+                {
+                    path = PathFinding.GetShortestPathBFS(startPos, targetPos, data.pathNodes);
+                    Debug.Log("Finding logic: BFS");
+
+                }
+                else if(Dungeoncontroller.GetMode() == PathFindingMode.AStar)
+                {
+                    path = PathFinding.GetShorestPathAStar(startPos, targetPos, data.pathNodes);
+                    Debug.Log("Finding logic: A*");
+
+                }
                 DebugDraw(path);
                 player.GetComponent<PlayerController>().PlayerMoveControl(path);
             }    
@@ -84,6 +112,24 @@ public class CameraController : MonoBehaviour
 
         transform.rotation = Quaternion.Euler(currentPitch, defaultRotation.y, currentRoll);
     }
+
+    private void FollowControl()
+    {
+        Vector3 targetPosi = player.transform.position + followOffset;
+        transform.position = Vector3.SmoothDamp(transform.position, targetPosi, ref currentVelocity, smoothTime);
+        Vector3 directionToPlayer = player.transform.position - transform.position;
+        if (directionToPlayer != Vector3.zero)
+        {
+            // [VN] Tìm góc xoay lý tưởng để nhìn thẳng vào Player
+            // [EN] Find the ideal rotation to look straight at the Player
+            Quaternion targetRotation = Quaternion.LookRotation(directionToPlayer);
+
+            // [VN] Dùng Slerp để chuyển đổi mượt mà từ góc xoay hiện tại sang góc xoay lý tưởng
+            // [EN] Use Slerp to smoothly transition from current rotation to the ideal rotation
+            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, 5 * Time.fixedDeltaTime);
+        }
+    }    
+
 
     /// <summary>
     /// Draw debug graphs based on calculated values.

@@ -8,6 +8,8 @@ using UnityEngine;
 
 public static class VisualDrawing
 {
+    public static GameObject environmentContainer = new GameObject("Dungeon_Environment");
+
     #region Marching Square
     /// <summary>
     /// Marching Square logic use to fill all the wall in dungeon
@@ -119,7 +121,7 @@ public static class VisualDrawing
     {
         if (data.visualData != null && id < data.visualData.Count && data.visualData[id] != null)
         {
-            GameObject.Instantiate(data.visualData[id], center, Quaternion.identity);
+            GameObject.Instantiate(data.visualData[id], center, Quaternion.identity, environmentContainer.transform);
         }
         else
         {

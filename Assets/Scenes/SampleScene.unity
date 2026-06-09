@@ -334,6 +334,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   player: {fileID: 0}
+  pathFindingMode: 0
+  Dungeoncontroller: {fileID: 0}
   moveSpeed: 20
   smoothTime: 0.15
   minHeight: 5
@@ -513,23 +515,24 @@ MonoBehaviour:
       y: 0
       width: 50
       height: 50
+    currentPathFinding: 1
     roomsMinWidth: 10
     roomsMinHeight: 10
     wallThick: 1
-    percentageRoomToCutoff: 0.3
+    percentageRoomToCutoff: 0
   visualSettings:
     enableMarchingSquare: 1
     enableFloodFill: 1
     dungeonPrefabs:
     - {fileID: 2506632120149290187, guid: c6eaacd4102f03a44bce8138acd7d5a5, type: 3}
-    - {fileID: 0}
-    - {fileID: 0}
+    - {fileID: 8505889484835551491, guid: a56eda1442cebb04097d9304fc6ea875, type: 3}
+    - {fileID: 7709126607706216022, guid: 4c5fbcdb3b92792418699d6dbd14974f, type: 3}
     - {fileID: 3792670809559833352, guid: af001ec9aaa628c4c9d3d36a0a24d813, type: 3}
-    - {fileID: 0}
-    - {fileID: 0}
+    - {fileID: 4909129778351791098, guid: ca7bf4440bafa9f4a9987f91c77369d4, type: 3}
+    - {fileID: 858021910023346204, guid: f186515ed01e65c4fa224880a7b7f800, type: 3}
     - {fileID: 7839710530912772965, guid: dc425030b553642419de2e426c9fd094, type: 3}
     - {fileID: 858021910023346204, guid: f186515ed01e65c4fa224880a7b7f800, type: 3}
-    - {fileID: 0}
+    - {fileID: 8744624102488967829, guid: 089f91e8221771547adbd92b49de7ef0, type: 3}
     - {fileID: 7331266823025963131, guid: 477ff35d5f8e3d146b5305242d778d53, type: 3}
     - {fileID: 0}
     - {fileID: 1053693050518935185, guid: 04046d7065ee8a2478696c45057af0b2, type: 3}
@@ -545,7 +548,7 @@ MonoBehaviour:
     showRooms: 1
     showWalls: 1
     showDoors: 1
-    showGraph: 0
+    showGraph: 1
     showPathNodes: 1
     showGridNumbers: 0
 --- !u!1 &832575517
@@ -699,7 +702,7 @@ Transform:
   m_GameObject: {fileID: 934714783}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.5, y: 0, z: 1.5}
+  m_LocalPosition: {x: -0.5, y: 0, z: 0.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -807,7 +810,7 @@ Transform:
   m_GameObject: {fileID: 1053641096}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.5, y: 0, z: 0.5}
+  m_LocalPosition: {x: -0.5, y: 0, z: -0.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -915,7 +918,7 @@ Transform:
   m_GameObject: {fileID: 1197539908}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.5, y: 0, z: 0.5}
+  m_LocalPosition: {x: 0.5, y: 0, z: -0.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1085,7 +1088,7 @@ Transform:
   m_GameObject: {fileID: 2029563798}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.5, y: 0, z: 1.5}
+  m_LocalPosition: {x: 0.5, y: 0, z: 0.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

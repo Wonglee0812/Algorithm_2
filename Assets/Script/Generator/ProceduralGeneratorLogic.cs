@@ -349,15 +349,29 @@ public static class ProceduralGeneratorLogic
 
                     data.walls.Add(overLap);
 
-                    if (overLap.size.x > 3 || overLap.size.y > 3)
+                    if (overLap.size.x > 5 || overLap.size.y > 5)
                     {
-                        //Add door to the data
-                        RectInt door = new RectInt(overLap.xMin + (overLap.width / 2), overLap.yMin + (overLap.height / 2), 1, 1);
-                        data.doors.Add(door);
+                        if(overLap.width > 1)
+                        {
+                            //Add door to the data
+                            RectInt door = new RectInt((overLap.xMin + (overLap.width / 2)) - 1, overLap.yMin + (overLap.height / 2), 3, 1);
+                            data.doors.Add(door);
 
-                        //Connect the edge from 2 room tight to this door
-                        pendingConnect.Add((r, nei, door));
-                        if (onStep != null) yield return onStep.Invoke();
+                            //Connect the edge from 2 room tight to this door
+                            pendingConnect.Add((r, nei, door));
+                            if (onStep != null) yield return onStep.Invoke();
+                        }
+                        else
+                        {
+                            //Add door to the data
+                            RectInt door = new RectInt((overLap.xMin + (overLap.width / 2)) , (overLap.yMin + (overLap.height / 2)) - 1, 1, 3);
+                            data.doors.Add(door);
+
+                            //Connect the edge from 2 room tight to this door
+                            pendingConnect.Add((r, nei, door));
+                            if (onStep != null) yield return onStep.Invoke();
+                        }
+
 
                     }
                 }

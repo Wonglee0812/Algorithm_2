@@ -8,12 +8,14 @@ public class PlayerController : MonoBehaviour
 {
     private NavMeshAgent agent;
     private Coroutine movementCoroutine;
+    private Animator animator;
 
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
         //None stop during moving through waypoint
         agent.autoBraking = false;
+        animator = GetComponent<Animator>();
 
     }
 
@@ -35,7 +37,7 @@ public class PlayerController : MonoBehaviour
             Vector2 node = path[i];
             Vector3 target = new Vector3(node.x, 0, node.y);
             agent.SetDestination(target);
-
+            animator.SetBool("isMove", true);
             while(agent.pathPending || agent.remainingDistance > 0.2f)
             {
                 yield return null;
@@ -43,6 +45,7 @@ public class PlayerController : MonoBehaviour
         }
 
         agent.autoBraking = true;
+        animator.SetBool("isMove", false);
         agent.velocity = Vector3.zero;
     }    
 }

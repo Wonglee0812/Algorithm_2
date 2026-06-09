@@ -42,7 +42,7 @@ public class GameSetUp : MonoBehaviour
         if (cameraController != null)
         {
             cameraController.enabled = true;
-            cameraController.data = data;
+            cameraController.Dungeoncontroller = dungeonControl;
         }
 
     }

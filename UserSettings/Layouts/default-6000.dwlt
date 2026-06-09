@@ -828,9 +828,9 @@ MonoBehaviour:
   m_AudioPlay: 0
   m_DebugDrawModesUseInteractiveLightBakingData: 0
   m_Position:
-    m_Target: {x: 34.27485, y: -58.62669, z: 30.868227}
+    m_Target: {x: 7.676616, y: -59.321407, z: 48.28275}
     speed: 2
-    m_Value: {x: 34.27485, y: -58.62669, z: 30.868227}
+    m_Value: {x: 7.676616, y: -59.321407, z: 48.28275}
   m_RenderMode: 0
   m_CameraMode:
     drawMode: 0
@@ -876,13 +876,13 @@ MonoBehaviour:
     m_GridAxis: 1
     m_gridOpacity: 0.5
   m_Rotation:
-    m_Target: {x: 0.41931033, y: 0.35966444, z: -0.18737878, w: 0.812643}
+    m_Target: {x: 0.48839402, y: -0.21922931, z: 0.12645599, w: 0.8355281}
     speed: 2
-    m_Value: {x: 0.41931036, y: 0.35966444, z: -0.1873788, w: 0.812643}
+    m_Value: {x: -0.48839405, y: 0.21922931, z: -0.12645599, w: -0.8355281}
   m_Size:
-    m_Target: 39.512936
+    m_Target: 45.090828
     speed: 2
-    m_Value: 39.512936
+    m_Value: 45.090828
   m_Ortho:
     m_Target: 0
     speed: 2
@@ -1150,7 +1150,7 @@ MonoBehaviour:
     scrollPos: {x: 0, y: 95}
     m_SelectedIDs: d4ad0000
     m_LastClickedID: 44500
-    m_ExpandedIDs: 00000000f8ab0000
+    m_ExpandedIDs: 00000000fcab0000
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -1179,7 +1179,7 @@ MonoBehaviour:
     scrollPos: {x: 0, y: 0}
     m_SelectedIDs: 
     m_LastClickedID: 0
-    m_ExpandedIDs: 00000000f8ab0000
+    m_ExpandedIDs: 00000000fcab0000
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 

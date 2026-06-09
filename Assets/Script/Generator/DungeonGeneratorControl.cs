@@ -7,11 +7,13 @@ using UnityEngine;
 using System;
 
 public enum ExecutionMode { Instant, TimeBased, StepByStep }
+public enum PathFindingMode { BFS, AStar}
 
 [Serializable]
 public class DungeonSettings
 {
     public RectInt DungeonBound;
+    public PathFindingMode currentPathFinding = PathFindingMode.BFS;
     public int roomsMinWidth, roomsMinHeight, wallThick;
     [Range(0f, 1f)] public float percentageRoomToCutoff = 0.3f;
 }
@@ -25,6 +27,7 @@ public class GizmoSettings
     public KeyCode stepKey = KeyCode.Space;
 
     [Header("Gizmo Toggles")]
+    public bool isDebug = true;
     public bool showZones = true;
     public bool showRooms = true;
     public bool showWalls = true;
@@ -56,6 +59,8 @@ public class DungeonGeneratorControl : MonoBehaviour
     [HideInInspector]
     public Action OnDungeonGenerated;
     public DungeonData GetData() => data;
+    public PathFindingMode GetMode() => dungeonSettings.currentPathFinding;
+
     [Button("Generate Dungeon")]
     public void DungeonGenerator()
     {
@@ -97,6 +102,8 @@ public class DungeonGeneratorControl : MonoBehaviour
         //Create a grid 2D for visual draw
         yield return StartCoroutine(ProceduralGeneratorLogic.GridCreate(data, dungeonSettings.DungeonBound, OnStepCompleted));
 
+        DebugDrawingBatcher.Instance.ClearBatcher();
+
         //Fill wall by marching square if enable
         if (visualSettings.enableMarchingSquare)
             yield return StartCoroutine(VisualDrawing.MarchingSquare(data, dungeonSettings.DungeonBound, OnStepCompleted));
@@ -121,6 +128,8 @@ public class DungeonGeneratorControl : MonoBehaviour
 
     public void DebugController()
     {
+        //CheckDebug
+        if (!gizmoSettings.isDebug) return;
         //Clear old batcher
         DebugDrawingBatcher.Instance.ClearBatcher();
         //Draw zone
@@ -226,11 +235,11 @@ public class DungeonGeneratorControl : MonoBehaviour
                 break;
         }    
     }
-
     public IEnumerator OnStepCompleted()
     {
         DebugController();               
         yield return ExecutionCheck();
     }
+
     #endregion
 }

@@ -52,19 +52,19 @@ public class PriorityQueue<T>
             if(rightChild < elements.Count && elements[rightChild].priority < elements[leftChild].priority)
             {
                 smallestIndex = rightChild;
-                if (elements[i].priority <= elements[smallestIndex].priority)
-                {
-                    break;
-                }    
-                else
-                {
-                    var temp = elements[smallestIndex];
-                    elements[smallestIndex] = elements[i];
-                    elements[i] = temp;
-                    //Update
-                    i = smallestIndex;
-                }    
-            }    
+            }
+            if (elements[i].priority <= elements[smallestIndex].priority)
+            {
+                break;
+            }
+            else
+            {
+                var temp = elements[smallestIndex];
+                elements[smallestIndex] = elements[i];
+                elements[i] = temp;
+                //Update
+                i = smallestIndex;
+            }
         }    
         return firstEle.items;
     }
