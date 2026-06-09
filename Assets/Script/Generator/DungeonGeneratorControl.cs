@@ -102,8 +102,6 @@ public class DungeonGeneratorControl : MonoBehaviour
         //Create a grid 2D for visual draw
         yield return StartCoroutine(ProceduralGeneratorLogic.GridCreate(data, dungeonSettings.DungeonBound, OnStepCompleted));
 
-        DebugDrawingBatcher.Instance.ClearBatcher();
-
         //Fill wall by marching square if enable
         if (visualSettings.enableMarchingSquare)
             yield return StartCoroutine(VisualDrawing.MarchingSquare(data, dungeonSettings.DungeonBound, OnStepCompleted));
@@ -122,6 +120,8 @@ public class DungeonGeneratorControl : MonoBehaviour
 
         //Generate pathfinding node
         yield return StartCoroutine(ProceduralGeneratorLogic.GeneratePathNode(data, dungeonSettings.DungeonBound, OnStepCompleted));
+
+        DebugDrawingBatcher.Instance.ClearBatcher();
 
         OnDungeonGenerated?.Invoke();
     }
