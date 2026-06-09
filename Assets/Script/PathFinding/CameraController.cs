@@ -56,7 +56,7 @@ public class CameraController : MonoBehaviour
                 if (data == null || data.pathNodes == null || data.pathNodes.Count == 0) return;
                 startPos = PathFinding.GetClosestPosition(player.transform.position, data.pathNodes);
                 targetPos = PathFinding.GetClosestPosition(hit.point, data.pathNodes);
-                path = PathFinding.GetShortestPath(startPos, targetPos, data.pathNodes);
+                path = PathFinding.GetShortestPathBFS(startPos, targetPos, data.pathNodes);
                 DebugDraw(path);
                 player.GetComponent<PlayerController>().PlayerMoveControl(path);
             }    

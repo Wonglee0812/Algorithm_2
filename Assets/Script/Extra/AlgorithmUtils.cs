@@ -40,5 +40,19 @@ public static class AlgorithmsUtils
             return new RectInt(x, y, width, height);
         }
     }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="A"></param>
+    /// <param name="B"></param>
+    /// <returns></returns>
+    public static float GetHeuristic(Vector2 A, Vector2 B)
+    {
+        //Formula Manhattan Distance H = |x1 - x2| + |y1 - y2|
+
+        float H = Mathf.Abs(A.x - B.x) + Mathf.Abs(A.y - B.y);
+        return H;
+    }
 }
 

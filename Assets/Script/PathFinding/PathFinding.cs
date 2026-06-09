@@ -30,13 +30,13 @@ public static class PathFinding
     }
 
     /// <summary>
-    /// This function is used to find the shortest path from A to B.
+    /// This function is used to find the shortest path from A to B by BFS logic.
     /// </summary>
     /// <param name="A">Starting point</param>
     /// <param name="B">Target point</param>
     /// <param name="dungeonPathNode">List of pathNodes in dungeon data</param>
     /// <returns></returns>
-    public static List<Vector2> GetShortestPath(Vector2 A, Vector2 B, HashSet<Vector2> dungeonPathNode)
+    public static List<Vector2> GetShortestPathBFS(Vector2 A, Vector2 B, HashSet<Vector2> dungeonPathNode)
     {
         //Setup
         Dictionary<Vector2, Vector2> cameFrom = new Dictionary<Vector2, Vector2>();
@@ -74,6 +74,59 @@ public static class PathFinding
         }
         return path;
 
+    }
+
+    /// <summary>
+    /// This function is used to find the shortest path from A to B by A* logic.
+    /// </summary>
+    /// <param name="A"></param>
+    /// <param name="B"></param>
+    /// <param name="duneonPathNode"></param>
+    /// <returns></returns>
+    public static List<Vector2> GetShorestPathAStar(Vector2 A, Vector2 B, HashSet<Vector2> duneonPathNode)
+    {
+        List<Vector2> path = new List<Vector2>();
+        //PriorityQueue
+        PriorityQueue<Vector2> Q = new PriorityQueue<Vector2>();
+        //CameFrom
+        Dictionary<Vector2, Vector2> F = new Dictionary<Vector2, Vector2>();
+        //Cost
+        Dictionary<Vector2, float> C = new Dictionary<Vector2, float>();
+        //Neighbor direction
+        Vector2Int[] directions = new Vector2Int[]
+        { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+
+        Q.Enqueue(A, 0);
+        C[A] = 0;
+        
+        while(Q.Count > 0)
+        {
+            var cur = Q.Dequeue();
+            //if
+            if (cur == B)
+            {
+                 path = ConstructPath(F, A, B);
+                break;
+            }
+
+            foreach(var dir in directions)
+            {
+                //Take nei
+                Vector2 nei = cur + dir;
+                int newCost = (int)(C[cur] + 1);
+                if (duneonPathNode.Contains(nei))
+                {
+                    if (!C.ContainsKey(nei) || newCost < C[nei])
+                    {
+                        C[nei] = newCost;
+                        F[nei] = cur;
+                        Q.Enqueue(nei, newCost + AlgorithmsUtils.GetHeuristic(nei, B));
+                    }
+                }    
+  
+            }    
+        }    
+        return path;
     }
 
     /// <summary>
