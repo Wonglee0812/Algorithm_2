@@ -64,12 +64,12 @@ public static class ProceduralGeneratorLogic
             {
                 if (room.width >= minWidth * 2)
                 {
-                    //Cắt dọc/Vertical
+                    // Vertical split
                     (room_1, room_2) = SplitVertical(minWidth, wallThick, room);
                 }
                 else
                 {
-                    //Cắt ngang/Horizontal
+                    // Horizontal split
                     (room_1, room_2) = SplitHorizontal(minHeight, wallThick, room);
                 }
             }
@@ -77,12 +77,12 @@ public static class ProceduralGeneratorLogic
             {
                 if (room.height >= minHeight * 2)
                 {
-                    //Cắt ngang/Horizontal
+                    // Horizontal split
                     (room_1, room_2) = SplitHorizontal(minHeight, wallThick, room);
                 }
                 else
                 {
-                    //Cắt dọc/Vertical
+                    // Vertical split
                     (room_1, room_2) = SplitVertical(minWidth, wallThick, room);
 
                 }
@@ -94,7 +94,10 @@ public static class ProceduralGeneratorLogic
 
             //Calculate the area of the 2 newly cut pieces and sort by area descending
             List<RectInt> sortRoom = new List<RectInt>() {room_1, room_2 };
+
             sortRoom.Sort((a, b) => (b.width * b.height).CompareTo(a.width * a.height));
+
+
             foreach(var r in sortRoom)
             {
                 yield return BSP_Recursion(r, minWidth, minHeight, wallThick, data, onStep);
@@ -246,16 +249,16 @@ public static class ProceduralGeneratorLogic
 
         for (int x = 0; x < data.grid.GetLength(0) - 1; x++)
         {
-            data.grid[x, 0] = 1; // Cạnh dưới
-            data.grid[x, data.grid.GetLength(1) - 1] = 1; // Cạnh trên
+            data.grid[x, 0] = 1; // Bottom edge
+            data.grid[x, data.grid.GetLength(1) - 1] = 1; // Top edge
         }
         for (int y = 0; y < data.grid.GetLength(1) - 1; y++)
         {
-            data.grid[0, y] = 1; // Cạnh trái
-            data.grid[data.grid.GetLength(0) - 1, y] = 1; // Cạnh phải
+            data.grid[0, y] = 1; // Left edge
+            data.grid[data.grid.GetLength(0) - 1, y] = 1; // Right edge
         }
 
-        //Carve the door on thẻ grid into 0, the cells of door become to floor
+        //Carve the door on the grid into 0, the cells of door become to floor
         foreach (var d in data.doors)
         {
             for (int x = d.xMin; x < d.xMax; x++)
@@ -295,7 +298,7 @@ public static class ProceduralGeneratorLogic
     //Các function được sử dụng 
     #region 6. External Function
     /// <summary>
-    /// Cắt dọc, Split Vertical, theo logic BSP nên luôn nhận vào 1 giá trị lvà trả ra 2 giá trị, dùng tuple để trả giá trị
+    /// Performs a vertical space partition based on BSP logic, returning two resulting RectInts via a tuple.
     /// </summary>
     /// <param name="minWidth"> </param>
     /// <param name="wallThick"></param>
@@ -311,7 +314,7 @@ public static class ProceduralGeneratorLogic
     }
 
     /// <summary>
-    /// Cắt ngang, Split horizontal,theo logic BSP nên luôn nhận vào 1 giá trị lvà trả ra 2 giá trị, dùng tuple để trả giá trị.
+    /// Performs a horizontal space partition based on BSP logic, returning two resulting RectInts via a tuple.
     /// </summary>
     /// <param name="Height"></param>
     /// <param name="wallThick"></param>
@@ -351,28 +354,32 @@ public static class ProceduralGeneratorLogic
 
                     if (overLap.size.x > 5 || overLap.size.y > 5)
                     {
-                        if(overLap.width > 1)
+                        int doorSize = 3;
+                        //Check the wall is horizontal or vertical
+                        //Horizontal wall
+                        if (overLap.width > overLap.height)
                         {
+                            int randomX = UnityEngine.Random.Range(overLap.xMin, overLap.xMax - doorSize + 1);
                             //Add door to the data
-                            RectInt door = new RectInt((overLap.xMin + (overLap.width / 2)) - 1, overLap.yMin + (overLap.height / 2), 3, 1);
+                            RectInt door = new RectInt(randomX, overLap.yMin, doorSize, 1);
                             data.doors.Add(door);
 
                             //Connect the edge from 2 room tight to this door
                             pendingConnect.Add((r, nei, door));
                             if (onStep != null) yield return onStep.Invoke();
                         }
+                        //Vertical wall
                         else
                         {
+                            int randomY = UnityEngine.Random.Range(overLap.yMin, overLap.yMax - doorSize + 1);
                             //Add door to the data
-                            RectInt door = new RectInt((overLap.xMin + (overLap.width / 2)) , (overLap.yMin + (overLap.height / 2)) - 1, 1, 3);
+                            RectInt door = new RectInt(overLap.xMin, randomY, 1, doorSize);
                             data.doors.Add(door);
 
                             //Connect the edge from 2 room tight to this door
                             pendingConnect.Add((r, nei, door));
                             if (onStep != null) yield return onStep.Invoke();
                         }
-
-
                     }
                 }
 

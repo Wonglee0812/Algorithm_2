@@ -3,14 +3,14 @@ using UnityEngine;
 
 public class Graph<T>
 {
-    private Dictionary<T, List<T>> adjacencyList; //Danh sách graph của các phòng liền kề nhau
-    //Khởi tạo
+    private Dictionary<T, List<T>> adjacencyList; //Adjacency list storing connected rooms/nodes
+    // Constructor
     public Graph()
     {
         adjacencyList = new Dictionary<T, List<T>>();
     }
     /// <summary>
-    /// Thêm node vào graph
+    /// Adds a new independent node to the graph if it does not already exist.
     /// </summary>
     /// <param name="node"></param>
     public void AddNode(T node)
@@ -21,7 +21,7 @@ public class Graph<T>
         }
     }
     /// <summary>
-    /// Xóa node ra khỏi graph
+    /// Removes a node and safely severs all connected edges from its neighbors.
     /// </summary>
     /// <param name="node"></param>
     public void RemoveNode(T node)
@@ -39,14 +39,14 @@ public class Graph<T>
 
     }
     /// <summary>
-    /// Xóa toàn bộ graph
+    /// Clears the entire graph, removing all nodes and edges.
     /// </summary>
     public void RemoveGraph()
     {
         adjacencyList.Clear();
     }
     /// <summary>
-    /// Thêm hàng xóm
+    /// Creates an undirected edge connecting two existing nodes.
     /// </summary>
     /// <param name="fromNode"></param>
     /// <param name="toNode"></param>
@@ -61,7 +61,7 @@ public class Graph<T>
         adjacencyList[toNode].Add(fromNode);
     }
     /// <summary>
-    /// Lấy những hàng xóm của node
+    /// Retrieves a list of all adjacent neighbors for a specific node.
     /// </summary>
     /// <param name="node"></param>
     /// <returns></returns>
@@ -74,7 +74,7 @@ public class Graph<T>
         return adjacencyList[node];
     }
     /// <summary>
-    /// Lấy danh sách các node hiện tại
+    /// Retrieves a list of all nodes currently registered in the graph.
     /// </summary>
     /// <returns></returns>
     public List<T> GetGraph()
@@ -82,7 +82,7 @@ public class Graph<T>
         return new List<T>(adjacencyList.Keys);
     }
     /// <summary>
-    /// Lấy danh sách toàn bộ edges hiện tại
+    /// Retrieves a list of all unique edges in the graph. Uses HashCode comparison to prevent duplicating undirected edges.
     /// </summary>
     /// <returns></returns>
     public List<(T, T)> GetEdges()
@@ -99,13 +99,5 @@ public class Graph<T>
             }
         }
         return edges;
-    }
-    /// <summary>
-    /// Dùng 1 node để tìm kiếm các neighbor cũ
-    /// </summary>
-    /// <returns></returns>
-    public List<T> GetNeighbourFromNode(T node)
-    {
-        return new List<T>();
     }
 }

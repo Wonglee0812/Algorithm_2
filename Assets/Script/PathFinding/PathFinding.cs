@@ -147,7 +147,7 @@ public static class PathFinding
         }
 
         path.Add(A);
-        //Đường bị ngược nên đổi chiều
+        // The constructed path traces from target to start, so it must be reversed.
         path.Reverse();
         return path;
     }

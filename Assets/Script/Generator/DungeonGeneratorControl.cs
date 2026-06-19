@@ -45,7 +45,7 @@ public class VisualSettings
 }
 public class DungeonGeneratorControl : MonoBehaviour
 {
-    //Quản lý quá trình tạo ra dungeon
+    // Manages the overall procedural dungeon generation pipeline.
     [Header("Settings")]
     [SerializeField] private DungeonSettings dungeonSettings = new DungeonSettings();
     [Space]
@@ -122,7 +122,7 @@ public class DungeonGeneratorControl : MonoBehaviour
         //Generate pathfinding node
         yield return StartCoroutine(ProceduralGeneratorLogic.GeneratePathNode(data, dungeonSettings.DungeonBound, OnStepCompleted));
 
-        DebugDrawingBatcher.Instance.ClearBatcher();
+        //DebugDrawingBatcher.Instance.ClearBatcher();
 
         OnDungeonGenerated?.Invoke();
     }
@@ -190,7 +190,7 @@ public class DungeonGeneratorControl : MonoBehaviour
         {
             foreach (var node in data.pathNodes)
             {
-                // Nâng Y lên 0.5f để nằm trên mặt sàn / Elevate Y to 0.5f to sit on the floor
+                // Elevate the Y-axis to 0.5f to ensure the visual node sits above the floor mesh.
                 Vector3 pos = new Vector3(node.x, 0.5f, node.y);
                 DebugDrawingBatcher.Instance.DrawSphere(pos, 0.2f, Color.cyan);
             }

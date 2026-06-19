@@ -139,7 +139,7 @@ public static class VisualDrawing
         }
         else
         {
-            Debug.LogWarning($"Thiếu Asset cho ID: {id} / Missing Asset for ID: {id}");
+            Debug.LogWarning($"Missing 3D Asset {id}");
         }
     }
 }

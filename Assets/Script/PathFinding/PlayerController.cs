@@ -13,7 +13,7 @@ public class PlayerController : MonoBehaviour
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
-        //None stop during moving through waypoint
+        // Disables auto-braking to ensure continuous, smooth movement between waypoints.
         agent.autoBraking = false;
         animator = GetComponent<Animator>();
 

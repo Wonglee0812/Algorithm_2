@@ -14,7 +14,7 @@ public class PriorityQueue<T>
         int i = elements.Count - 1;
         while(i > 0)
         {
-            //Take parent
+            // Calculate parent node index
             int Parent = (i - 1) / 2;
             //Check 
             if (elements[i].priority < elements[Parent].priority)

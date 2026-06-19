@@ -1,6 +1,6 @@
 ==================================================
 LOCAL FOLDER CONTEXT: Script
-Generated on: 2026-06-10 00:57:55
+Generated on: 2026-06-16 16:19:54
 ==================================================
 
 
@@ -137,7 +137,12 @@ public class GameSetUp : MonoBehaviour
         Vector3 spawnPosition = new Vector3(spawnNode.x, 1f, spawnNode.y);
         if(playerPrefab != null)
         {
-            GameObject player = Instantiate(playerPrefab, spawnPosition, Quaternion.identity);
+            GameObject player = GameObject.FindWithTag("Player");
+            if(player != null)
+            {
+                GameObject.Destroy(player);
+            }
+            player = Instantiate(playerPrefab, spawnPosition, Quaternion.identity);
             cameraController.player = player;
 
         }
@@ -145,7 +150,7 @@ public class GameSetUp : MonoBehaviour
         if (cameraController != null)
         {
             cameraController.enabled = true;
-            cameraController.data = data;
+            cameraController.Dungeoncontroller = dungeonControl;
         }
 
     }
@@ -345,19 +350,19 @@ public class PriorityQueue<T>
             if(rightChild < elements.Count && elements[rightChild].priority < elements[leftChild].priority)
             {
                 smallestIndex = rightChild;
-                if (elements[i].priority <= elements[smallestIndex].priority)
-                {
-                    break;
-                }    
-                else
-                {
-                    var temp = elements[smallestIndex];
-                    elements[smallestIndex] = elements[i];
-                    elements[i] = temp;
-                    //Update
-                    i = smallestIndex;
-                }    
-            }    
+            }
+            if (elements[i].priority <= elements[smallestIndex].priority)
+            {
+                break;
+            }
+            else
+            {
+                var temp = elements[smallestIndex];
+                elements[smallestIndex] = elements[i];
+                elements[i] = temp;
+                //Update
+                i = smallestIndex;
+            }
         }    
         return firstEle.items;
     }
@@ -380,11 +385,13 @@ using UnityEngine;
 using System;
 
 public enum ExecutionMode { Instant, TimeBased, StepByStep }
+public enum PathFindingMode { BFS, AStar}
 
 [Serializable]
 public class DungeonSettings
 {
     public RectInt DungeonBound;
+    public PathFindingMode currentPathFinding = PathFindingMode.BFS;
     public int roomsMinWidth, roomsMinHeight, wallThick;
     [Range(0f, 1f)] public float percentageRoomToCutoff = 0.3f;
 }
@@ -429,9 +436,13 @@ public class DungeonGeneratorControl : MonoBehaviour
     [HideInInspector]
     public Action OnDungeonGenerated;
     public DungeonData GetData() => data;
+    public PathFindingMode GetMode() => dungeonSettings.currentPathFinding;
+
     [Button("Generate Dungeon")]
     public void DungeonGenerator()
     {
+        //Clear
+        DebugDrawingBatcher.Instance.ClearBatcher();
         //Setup
         data.rooms = new List<RectInt>();
         data.pendingZones = new List<RectInt>();
@@ -488,6 +499,8 @@ public class DungeonGeneratorControl : MonoBehaviour
 
         //Generate pathfinding node
         yield return StartCoroutine(ProceduralGeneratorLogic.GeneratePathNode(data, dungeonSettings.DungeonBound, OnStepCompleted));
+
+        DebugDrawingBatcher.Instance.ClearBatcher();
 
         OnDungeonGenerated?.Invoke();
     }
@@ -599,12 +612,12 @@ public class DungeonGeneratorControl : MonoBehaviour
                 break;
         }    
     }
-
     public IEnumerator OnStepCompleted()
     {
         DebugController();               
         yield return ExecutionCheck();
     }
+
     #endregion
 }
 
@@ -968,15 +981,29 @@ public static class ProceduralGeneratorLogic
 
                     data.walls.Add(overLap);
 
-                    if (overLap.size.x > 3 || overLap.size.y > 3)
+                    if (overLap.size.x > 5 || overLap.size.y > 5)
                     {
-                        //Add door to the data
-                        RectInt door = new RectInt(overLap.xMin + (overLap.width / 2), overLap.yMin + (overLap.height / 2), 1, 1);
-                        data.doors.Add(door);
+                        if(overLap.width > 1)
+                        {
+                            //Add door to the data
+                            RectInt door = new RectInt((overLap.xMin + (overLap.width / 2)) - 1, overLap.yMin + (overLap.height / 2), 3, 1);
+                            data.doors.Add(door);
 
-                        //Connect the edge from 2 room tight to this door
-                        pendingConnect.Add((r, nei, door));
-                        if (onStep != null) yield return onStep.Invoke();
+                            //Connect the edge from 2 room tight to this door
+                            pendingConnect.Add((r, nei, door));
+                            if (onStep != null) yield return onStep.Invoke();
+                        }
+                        else
+                        {
+                            //Add door to the data
+                            RectInt door = new RectInt((overLap.xMin + (overLap.width / 2)) , (overLap.yMin + (overLap.height / 2)) - 1, 1, 3);
+                            data.doors.Add(door);
+
+                            //Connect the edge from 2 room tight to this door
+                            pendingConnect.Add((r, nei, door));
+                            if (onStep != null) yield return onStep.Invoke();
+                        }
+
 
                     }
                 }
@@ -1118,39 +1145,48 @@ public static class ProceduralGeneratorLogic
 // PATH: PathFinding\CameraController.cs
 // ------------------------------------------
 
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 public class CameraController : MonoBehaviour
 {
     [Header("Reference")]
+    [HideInInspector]
     public GameObject player;
+    [HideInInspector]
     public DungeonData data;
+    [HideInInspector]
+    public PathFindingMode pathFindingMode;
+    [HideInInspector]
+    public DungeonGeneratorControl Dungeoncontroller;
     [Header("Movement Settings")]
+    [SerializeField] private bool isFollow;
     [SerializeField] private float moveSpeed = 20f;
     [SerializeField] private float smoothTime = 0.15f;
-    [SerializeField] private float minHeight = 10f; // [VI] Zoom cận cảnh tối đa / [EN] Maximum zoom in
-    [SerializeField] private float maxHeight = 30f; // [VI] Zoom xa tối đa / [EN] Maximum zoom out
+    [SerializeField] private float Height = 30f;
     [Header("Rotation & Game Feel (Tilt)")]
+    [SerializeField] private Vector3 followOffset = new Vector3(0f, 20f, -10f);
     [SerializeField] private Vector3 defaultRotation = new Vector3(60f, 0f, 0f);
     [SerializeField] private float tiltMultiplier = 0.5f;
     [SerializeField] private float maxTiltAngle = 8f;
     [SerializeField] private float rotationSmoothTime = 0.1f;
-    private Vector3 targetPosition;
-    private Vector3 currentVelocity;
-    private float currentPitchVelocity;
-    private float currentRollVelocity;
-    private float currentPitch;
-    private float currentRoll;
+    private Vector3 targetPos;
+    private Vector3 curVel;
+    private float curPitchVel;
+    private float curRollVel;
+    private float curPitch;
+    private float curRoll;
     private void Start()
     {
-        targetPosition = transform.position;
-        targetPosition.y = Mathf.Clamp(targetPosition.y, minHeight, maxHeight);
+        targetPos = transform.position;
+        targetPos.y = Mathf.Clamp(targetPos.y, 0, Height);
         transform.rotation = Quaternion.Euler(defaultRotation);
 
-        currentPitch = defaultRotation.x;
-        currentRoll = defaultRotation.z;
+        curPitch = defaultRotation.x;
+        curRoll = defaultRotation.z;
+
     }
     private void Update()
     {
@@ -1158,13 +1194,21 @@ public class CameraController : MonoBehaviour
     }
     private void LateUpdate()
     {
-        MovementControl();
+        if (isFollow)
+        {
+            FollowControl();
+        }
+        else
+        {
+            MovementControl();
+        }
     }
 
     private void OnClick()
     {
         if (Input.GetMouseButtonDown(0))
         {
+            data = Dungeoncontroller.GetData();
             Vector2 targetPos = new Vector2();
             Vector2 startPos = new Vector2();
             List<Vector2> path = new List<Vector2>();
@@ -1176,7 +1220,18 @@ public class CameraController : MonoBehaviour
                 if (data == null || data.pathNodes == null || data.pathNodes.Count == 0) return;
                 startPos = PathFinding.GetClosestPosition(player.transform.position, data.pathNodes);
                 targetPos = PathFinding.GetClosestPosition(hit.point, data.pathNodes);
-                path = PathFinding.GetShortestPathBFS(startPos, targetPos, data.pathNodes);
+                if(Dungeoncontroller.GetMode() == PathFindingMode.BFS)
+                {
+                    path = PathFinding.GetShortestPathBFS(startPos, targetPos, data.pathNodes);
+                    Debug.Log("Finding logic: BFS");
+
+                }
+                else if(Dungeoncontroller.GetMode() == PathFindingMode.AStar)
+                {
+                    path = PathFinding.GetShorestPathAStar(startPos, targetPos, data.pathNodes);
+                    Debug.Log("Finding logic: A*");
+
+                }
                 DebugDraw(path);
                 player.GetComponent<PlayerController>().PlayerMoveControl(path);
             }    
@@ -1189,21 +1244,34 @@ public class CameraController : MonoBehaviour
     {
         Vector2 dir = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
         Vector3 moveDelta = new Vector3(dir.x, 0f, dir.y) * (moveSpeed * Time.deltaTime);
-        targetPosition += moveDelta;
+        targetPos += moveDelta;
 
-        transform.position = Vector3.SmoothDamp(transform.position, targetPosition, ref currentVelocity, smoothTime);
+        transform.position = Vector3.SmoothDamp(transform.position, targetPos, ref curVel, smoothTime);
 
-        float velocityX = currentVelocity.x;
-        float velocityZ = currentVelocity.z;
+        float velocityX = curVel.x;
+        float velocityZ = curVel.z;
 
         float targetPitch = defaultRotation.x - Mathf.Clamp(velocityZ * tiltMultiplier, -maxTiltAngle, maxTiltAngle);
         float targetRoll = defaultRotation.z - Mathf.Clamp(velocityX * tiltMultiplier, -maxTiltAngle, maxTiltAngle);
 
-        currentPitch = Mathf.SmoothDampAngle(currentPitch, targetPitch, ref currentPitchVelocity, rotationSmoothTime);
-        currentRoll = Mathf.SmoothDampAngle(currentRoll, targetRoll, ref currentRollVelocity, rotationSmoothTime);
+        curPitch = Mathf.SmoothDampAngle(curPitch, targetPitch, ref curPitchVel, rotationSmoothTime);
+        curRoll = Mathf.SmoothDampAngle(curRoll, targetRoll, ref curRollVel, rotationSmoothTime);
 
-        transform.rotation = Quaternion.Euler(currentPitch, defaultRotation.y, currentRoll);
+        transform.rotation = Quaternion.Euler(curPitch, defaultRotation.y, curRoll);
     }
+
+    private void FollowControl()
+    {
+        Vector3 targetPosi = player.transform.position + followOffset;
+        transform.position = Vector3.SmoothDamp(transform.position, targetPosi, ref curVel, smoothTime);
+        Vector3 directionToPlayer = player.transform.position - transform.position;
+        if (directionToPlayer != Vector3.zero)
+        {
+            Quaternion targetRotation = Quaternion.LookRotation(directionToPlayer);
+            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, 5 * Time.deltaTime);
+        }
+    }    
+
 
     /// <summary>
     /// Draw debug graphs based on calculated values.
@@ -1407,18 +1475,20 @@ public class PlayerController : MonoBehaviour
 {
     private NavMeshAgent agent;
     private Coroutine movementCoroutine;
+    private Animator animator;
 
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
         //None stop during moving through waypoint
         agent.autoBraking = false;
+        animator = GetComponent<Animator>();
 
     }
 
     public void PlayerMoveControl(List<Vector2> path)
     {
-        if (path.Count <= 0 || path == null) return;
+        if (path == null ||path.Count <= 0 ) return;
 
         if(movementCoroutine != null)
         {
@@ -1434,7 +1504,7 @@ public class PlayerController : MonoBehaviour
             Vector2 node = path[i];
             Vector3 target = new Vector3(node.x, 0, node.y);
             agent.SetDestination(target);
-
+            animator.SetBool("isMove", true);
             while(agent.pathPending || agent.remainingDistance > 0.2f)
             {
                 yield return null;
@@ -1442,6 +1512,7 @@ public class PlayerController : MonoBehaviour
         }
 
         agent.autoBraking = true;
+        animator.SetBool("isMove", false);
         agent.velocity = Vector3.zero;
     }    
 }
@@ -1822,6 +1893,7 @@ using UnityEngine;
 
 public static class VisualDrawing
 {
+
     #region Marching Square
     /// <summary>
     /// Marching Square logic use to fill all the wall in dungeon
@@ -1831,6 +1903,14 @@ public static class VisualDrawing
     /// <returns></returns>
     public static IEnumerator MarchingSquare(DungeonData data, RectInt dungeonBound, Func<IEnumerator> onStep)
     {
+        GameObject environmentContainer = GameObject.Find("Dungeon_Environment_Bound");
+
+        if (environmentContainer != null )
+        {
+            UnityEngine.GameObject.Destroy(environmentContainer);
+        }
+        environmentContainer = new GameObject("Dungeon_Environment_Bound");
+
         for (int x = 0; x < data.grid.GetLength(0) - 1; x++)
         {
             for (int y = 0; y < data.grid.GetLength(1) - 1; y++)
@@ -1846,7 +1926,7 @@ public static class VisualDrawing
                 Vector3 pivot = new Vector3(x + dungeonBound.xMin + 1f, 0, y + dungeonBound.yMin + 1f);
                 if (id > 0 && id < 15)
                 {
-                    GraphicDraw(pivot, data, id);
+                    GraphicDraw(pivot, data, id, environmentContainer);
                     if (onStep != null) yield return onStep.Invoke();
 
                 }
@@ -1865,6 +1945,13 @@ public static class VisualDrawing
     /// <param name="replacementValue">Value to replace</param>
     public static IEnumerator FloodFill(DungeonData data, Vector2Int startPoint, int targetValue, int replacementValue, RectInt dungeonBound, Func<IEnumerator> onStep)
     {
+
+        GameObject environmentContainer = GameObject.Find("Dungeon_Environment_Floor");
+        if (environmentContainer != null)
+        {
+            UnityEngine.GameObject.Destroy(environmentContainer);
+        }
+        environmentContainer = new GameObject("Dungeon_Environment_Floor");
         if (targetValue != replacementValue)
         {
             if (data.grid[startPoint.x, startPoint.y] == targetValue)
@@ -1884,7 +1971,7 @@ public static class VisualDrawing
                 data.grid[startPoint.x, startPoint.y] = replacementValue;
 
                 Vector3 center = new Vector3(startPoint.x - dungeonBound.xMin + 0.5f, 0, startPoint.y - dungeonBound.yMin + 0.5f);
-                GraphicDraw(center, data, 0);
+                GraphicDraw(center, data, 0, environmentContainer);
 
                 int batchCount = 0;
                 while (q.Count > 0)
@@ -1903,7 +1990,7 @@ public static class VisualDrawing
                             {
                                 data.grid[nei.x, nei.y] = replacementValue;
                                 Vector3 cen = new Vector3(nei.x - dungeonBound.xMin + 0.5f, 0, nei.y - dungeonBound.yMin + 0.5f);
-                                GraphicDraw(cen, data, 0);
+                                GraphicDraw(cen, data, 0, environmentContainer);
                                 q.Enqueue(nei);
                                 batchCount++;
 
@@ -1929,11 +2016,11 @@ public static class VisualDrawing
     /// <param name="center"></param>
     /// <param name="data"></param>
     /// <param name="id"></param>
-    public static void GraphicDraw(Vector3 center, DungeonData data, int id)
+    public static void GraphicDraw(Vector3 center, DungeonData data, int id, GameObject environmentContainer)
     {
         if (data.visualData != null && id < data.visualData.Count && data.visualData[id] != null)
         {
-            GameObject.Instantiate(data.visualData[id], center, Quaternion.identity);
+            GameObject.Instantiate(data.visualData[id], center, Quaternion.identity, environmentContainer.transform);
         }
         else
         {
