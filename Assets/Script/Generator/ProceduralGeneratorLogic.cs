@@ -349,7 +349,6 @@ public static class ProceduralGeneratorLogic
                 if (AlgorithmsUtils.Intersects(r, nei) && r != nei)
                 {
                     RectInt overLap = AlgorithmsUtils.Intersect(r, nei);
-
                     data.walls.Add(overLap);
 
                     if (overLap.size.x > 5 || overLap.size.y > 5)
@@ -428,20 +427,6 @@ public static class ProceduralGeneratorLogic
 
                 RemoveRoom(roomToRemove, data);
                 if (onStep != null) yield return onStep.Invoke();
-
-                //Other way
-                {
-                    //data.rooms.RemoveAt(i);
-                    //RemoveRoom(roomToRemove, data);
-                    //foreach (var d in connectedDoor)
-                    //{
-                    //    if (data.graph.GetNeighbors(d).Count < 2)
-                    //    {
-                    //        data.doors.Remove(d);
-                    //        data.graph.RemoveNode(d);
-                    //    }
-                    //}
-                }
 
                 //Remove one so the number to remove have to remove one
                 removeCounted++;
